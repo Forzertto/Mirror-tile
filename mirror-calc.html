@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор зеркальной плитки (ромб)</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --panel: #ffffff;
+    --field: #eef2f7;
+    --line: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --accent: #3b82f6;
+    --diag: #10b981;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 16px; }
+  h1 { margin: 0 0 8px; font-size: 24px; }
+  .sub { color: var(--muted); margin-bottom: 24px; }
+  .panel { background: var(--panel); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--text); font-size: 15px; outline: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 140px; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 16px; }
+  .btn:hover { filter: brightness(0.95); }
+  .result { margin-top: 16px; background: var(--field); border-radius: 8px; padding: 16px; display: none; }
+  .result b { font-size: 18px; color: var(--text); }
+  .note { color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 12px; }
+  #canvas-wrap { position: relative; width: 100%; overflow: auto; border-radius: 8px; background: #fff; margin-top: 12px; }
+  canvas { display: block; max-width: 100%; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { padding: 8px 16px; border-radius: 6px; background: var(--field); border: 1px solid var(--line); color: var(--muted); cursor: pointer; font-size: 14px; }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Калькулятор зеркальной плитки</h1>
+  <p class="sub">Укладка ромбом (по диагонали). Автоподбор по рядам, расчёт с запасом и отрисовка схемы.</p>
+
+  <div class="tabs">
+    <div class="tab active" onclick="setMode('calc')">Расчёт по площади</div>
+    <div class="tab" onclick="setMode('auto')">Автоподбор по рядам</div>
+  </div>
+
+  <!-- Режим 1: Расчёт по площади -->
+  <div id="modeCalc">
+    <div class="panel">
+      <label>Размер плитки (сторона квадрата), см</label>
+      <input id="tileSize" type="number" value="10" min="5" step="1">
+
+      <div class="row">
+        <div>
+          <label>Площадь панно, м²</label>
+          <input id="area" type="number" value="1" min="0.1" step="0.1">
+        </div>
+        <div>
+          <label>Запас, %</label>
+          <input id="reserve" type="number" value="15" min="0" max="50">
+        </div>
+      </div>
+
+      <button class="btn" onclick="calcByArea()">Рассчитать</button>
+      <div class="result" id="resArea">
+        <b>Результат</b><br>
+        Площадь с запасом: <span id="resAreaTotal">0</span> м²<br>
+        Нужно плитки: <b id="resAreaPcs">0</b> шт<br>
+        <span class="note">При укладке ромбом расход выше из‑за подрезки по краям.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Режим 2: Автоподбор по рядам (как на вашем скриншоте) -->
+  <div id="modeAuto" style="display:none;">
+    <div class="panel">
+      <label>Размер плитки (сторона квадрата), см</label>
+      <input id="tileSizeAuto" type="number" value="10" min="5" step="1">
+
+      <div class="row">
+        <div>
+          <label>Рядов по горизонтали</label>
+          <input id="rowsH" type="number" value="3" min="1">
+        </div>
+        <div>
+          <label>Рядов по вертикали</label>
+          <input id="rowsV" type="number" value="4" min="1">
+        </div>
+      </div>
+
+      <label>Запас, %</label>
+      <input id="reserveAuto" type="number" value="15" min="0" max="50">
+
+      <button class="btn" onclick="calcByRows()">Рассчитать и нарисовать схему</button>
+
+      <div class="result" id="resAuto">
+        <b>Результат</b><br>
+        Размер панно: <span id="resAutoSize">0 × 0</span> см<br>
+        Нужно плитки: <b id="resAutoPcs">0</b> шт<br>
+        <span class="note">Размер панно подбирается так, чтобы уместилось целое число ромбов по горизонтали и вертикали.</span>
+      </div>
+
+      <div id="canvas-wrap">
+        <canvas id="canvas"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function setMode(mode) {
+  document.getElementById('modeCalc').style.display = mode === 'calc' ? 'block' : 'none';
+  document.getElementById('modeAuto').style.display = mode === 'auto' ? 'block' : 'none';
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function calcByArea() {
+  const size = +document.getElementById('tileSize').value;
+  const area = +document.getElementById('area').value;
+  const reserve = +document.getElementById('reserve').value / 100;
+
+  if (!size || !area) return alert('Введите размер плитки и площадь');
+
+  // При укладке ромбом эффективная площадь одной плитки меньше из‑за подрезки
+  // Используем коэффициент 0.85–0.92 в зависимости от размера панно.
+  // Для простоты берём 0.88 как средний коэффициент потерь при диагональной укладке.
+  const coeff = 0.88;
+  const areaWithReserve = area * (1 + reserve);
+  const pcs = Math.ceil(areaWithReserve / (size * size / 10000) / coeff);
+
+  document.getElementById('resAreaTotal').textContent = areaWithReserve.toFixed(2);
+  document.getElementById('resAreaPcs').textContent = pcs;
+  document.getElementById('resArea').style.display = 'block';
+}
+
+function calcByRows() {
+  const size = +document.getElementById('tileSizeAuto').value;
+  const rowsH = +document.getElementById('rowsH').value;
+  const rowsV = +document.getElementById('rowsV').value;
+  const reserve = +document.getElementById('reserveAuto').value / 100;
+
+  if (!size || !rowsH || !rowsV) return alert('Введите размер плитки и количество рядов');
+
+  // При укладке ромбом:
+  // - По горизонтали: каждый ромб занимает size * sqrt(2) см, но из‑за смещения рядов
+  //   эффективная ширина ряда — size * sqrt(2) / 2 для каждого «полуромба».
+  // - Проще: ширина панно = rowsH * size * sqrt(2)
+  // - Высота панно = rowsV * size * sqrt(2)
+  const sqrt2 = Math.sqrt(2);
+  const width = rowsH * size * sqrt2;
+  const height = rowsV * size * sqrt2;
+
+  // Количество целых ромбов = rowsH * rowsV
+  // Но по краям будут подрезки — добавляем запас
+  const pcs = Math.ceil(rowsH * rowsV * (1 + reserve));
+
+  document.getElementById('resAutoSize').textContent = width.toFixed(1) + ' × ' + height.toFixed(1);
+  document.getElementById('resAutoPcs').textContent = pcs;
+  document.getElementById('resAuto').style.display = 'block';
+
+  drawScheme(size, rowsH, rowsV);
+}
+
+function drawScheme(size, rowsH, rowsV) {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  // Масштабируем, чтобы схема влезала на экран
+  const maxWidth = 600;
+  const maxHeight = 400;
+  const scale = Math.min(maxWidth / (rowsH * size * Math.sqrt(2)), maxHeight / (rowsV * size * Math.sqrt(2)));
+  const cellSize = size * scale;
+  const canvasWidth = rowsH * size * Math.sqrt(2) * scale;
+  const canvasHeight = rowsV * size * Math.sqrt(2) * scale;
+
+  canvas.width = canvasWidth;
+  canvas.height = canvasHeight;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  const sqrt2 = Math.sqrt(2);
+  const half = cellSize / 2;
+
+  for (let r = 0; r < rowsV; r++) {
+    for (let c = 0; c < rowsH; c++) {
+      // Центр ромба
+      const cx = (c * size * sqrt2 + (r % 2 === 0 ? 0 : size * sqrt2 / 2)) * scale;
+      const cy = (r * size * sqrt2) * scale;
+
+      // Рисуем ромб
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - half * sqrt2);
+      ctx.lineTo(cx + half * sqrt2, cy);
+      ctx.lineTo(cx, cy + half * sqrt2);
+      ctx.lineTo(cx - half * sqrt2, cy);
+      ctx.closePath();
+
+      ctx.fillStyle = '#e0e7ff';
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+}
+</script>
+</body>
+</html>
