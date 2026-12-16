@@ -41,6 +41,8 @@
   .mini{padding:8px 12px; margin:10px 8px 0 0; border-radius:10px; background:var(--field);
        border:1px solid var(--line); color:var(--text); cursor:pointer; font-size:13px;}
   .mini:hover{border-color:var(--accent);}
+  .mini-auto{background:#10b981; border-color:#10b981; color:#fff;}
+  .mini-auto:hover{filter:brightness(1.1);}
   .palbox{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
   .pbtn{padding:8px 12px; border-radius:10px; background:var(--field); border:1px solid var(--line);
        color:var(--text); cursor:pointer; font-size:13px;}
@@ -57,7 +59,7 @@
 <body>
 <div class="wrap">
   <h1>Зеркальная плитка — калькулятор</h1>
-  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 5.0</div>
+  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 5.1 (автоподбор: квадраты и углы)</div>
 
   <div class="tabs">
     <div class="tab active" id="tabCalc" onclick="setMode('calc')">По площади</div>
@@ -117,6 +119,7 @@
       <button class="mini" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
       <button class="mini" onclick="undoE()">Отменить</button>
       <button class="mini" onclick="initEditor()">Очистить</button>
+      <button class="mini mini-auto" onclick="autoLayout()">Автоподбор рисунка</button>
       <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
 
       <div class="note" id="eHint"></div>
@@ -130,7 +133,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 5.0 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 5.1 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -332,7 +335,7 @@ function tryPlaceHex(xcm,ycm){
 // ---- рисование ----
 function paint(cx,cy){
   if(cx<0||cy<0||cx>=eCols||cy>=eRows) return;
-  if(eTool==="hex"){ return; } // соты ставятся через клик по координатам в см
+  if(eTool==="hex"){ return; }
   var p=palById(eTool);
   if(p.kind==="erase"){ removeAt(cx,cy); drawEditor(); return; }
   if(cx+p.w>eCols||cy+p.h>eRows) return;
@@ -399,6 +402,69 @@ function undoE(){
     for(var y=d.cy;y<d.cy+d.h;y++)for(var x=d.cx;x<d.cx+d.w;x++) eMap[y*eCols+x]=b.idx;
   });
   drawEditor();
+}
+
+// ================== АВТОПОДБОР: КВАДРАТЫ И УГЛЫ ==================
+function autoLayout(){
+  initEditor(); // очистить холст
+
+  var MOD=6; // модуль 30 см (6 ячеек по 5 см)
+  var sq  = palById("s30"), sqS = palById("s15");
+  var tr  = palById("t30"), trS = palById("t15");
+  var placed=0;
+
+  // 1. Шахматная раскладка модулями 30×30
+  for(var my=0; my+MOD<=eRows; my+=MOD){
+    for(var mx=0; mx+MOD<=eCols; mx+=MOD){
+      var even=(((mx/MOD)+(my/MOD))%2)===0;
+      var dir=Math.random()<0.5; // случайная диагональ у треугольников
+      if(even){
+        // модуль квадрата: либо один 30×30, либо четыре 15×15
+        if(Math.random()<0.5){
+          placeBlock(sq,mx,my); placed++;
+        } else {
+          placeBlock(sqS,mx,    my);    placed++;
+          placeBlock(sqS,mx+3,  my);    placed++;
+          placeBlock(sqS,mx,    my+3);  placed++;
+          placeBlock(sqS,mx+3,  my+3);  placed++;
+        }
+      } else {
+        // модуль «углов»: либо блок 30×30 (2 треугольника), либо четыре 15×15
+        if(Math.random()<0.5){
+          placeBlock(tr,mx,my,dir); placed++;
+        } else {
+          placeBlock(trS,mx,    my,    dir); placed++;
+          placeBlock(trS,mx+3,  my,    dir); placed++;
+          placeBlock(trS,mx,    my+3,  dir); placed++;
+          placeBlock(trS,mx+3,  my+3,  dir); placed++;
+        }
+      }
+    }
+  }
+
+  // 2. Остатки по краям (стена не кратна 30 см) — заполняем случайными плитками
+  function areaFree(cx,cy,w,h){
+    if(cx<0||cy<0||cx+w>eCols||cy+h>eRows) return false;
+    for(var y=cy;y<cy+h;y++)
+      for(var x=cx;x<cx+w;x++)
+        if(eMap[y*eCols+x]!==-1) return false;
+    return true;
+  }
+  var fillers=pal.filter(function(p){ return p.kind==="rect"||p.kind==="tri"; });
+  var attempts=eCols*eRows*3;
+  for(var a=0;a<attempts;a++){
+    var x=Math.floor(Math.random()*eCols);
+    var y=Math.floor(Math.random()*eRows);
+    var p=fillers[Math.floor(Math.random()*fillers.length)];
+    if(!areaFree(x,y,p.w,p.h)) continue;
+    placeBlock(p,x,y,Math.random()<0.5);
+    placed++;
+  }
+
+  drawEditor();
+  editorCalc(); // сразу показать итог
+  document.getElementById("eHint").textContent=
+    "Автоподбор: чередование квадратов и углов. Блоков размещено: "+placed;
 }
 
 function drawEditor(){
