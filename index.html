@@ -38,8 +38,6 @@
   .btn{width:100%; padding:14px; margin-top:16px; border:none; border-radius:12px;
        background:var(--accent); color:#fff; font-size:16px; font-weight:bold; cursor:pointer;}
   .btn:hover{filter:brightness(1.1);}
-  .btn-sec{background:#475569;}
-  .btn-sec:hover{background:#64748b;}
   .mini{padding:8px 12px; margin:10px 8px 0 0; border-radius:10px; background:var(--field);
        border:1px solid var(--line); color:var(--text); cursor:pointer; font-size:13px;}
   .mini:hover{border-color:var(--accent);}
@@ -59,7 +57,7 @@
 <body>
 <div class="wrap">
   <h1>Зеркальная плитка — калькулятор</h1>
-  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 4.7 (автозаполнение хаотичным узором, без сот)</div>
+  <div class="sub">База Лемана ПРО + редактор рисунка. Версия 4.8</div>
 
   <div class="tabs">
     <div class="tab active" id="tabCalc" onclick="setMode('calc')">По площади</div>
@@ -72,7 +70,7 @@
       <summary>Штук на 1 м² — все размеры Лемана ПРО</summary>
       <div class="inner">
         <table id="tbl"><tbody></tbody></table>
-        <div class="note">Соты «Софья» — правильный шестиугольник 17,3 × 20 см, площадь одной соты 0,026 м². Плитки Sensea и KONSENSA — одинаковые размеры, разные серии.</div>
+        <div class="note">Плитки Sensea и KONSENSA — одинаковые размеры, разные серии.</div>
       </div>
     </details>
 
@@ -109,22 +107,20 @@
   <div id="modeEditor" style="display:none;">
     <div class="panel">
       <div class="row">
-        <div><label>Ширина, см</label><input id="eW" type="number" value="150" min="20" step="5" onchange="initEditor()"></div>
-        <div><label>Высота, см</label><input id="eH" type="number" value="80" min="20" step="5" onchange="initEditor()"></div>
-        <div><label>Запас, %</label><input id="eR" type="number" value="0" min="0" max="50" disabled></div>
+        <div><label>Ширина, см</label><input id="eW" type="number" value="150" min="5" step="5" onchange="initEditor()"></div>
+        <div><label>Высота, см</label><input id="eH" type="number" value="80" min="5" step="5" onchange="initEditor()"></div>
       </div>
 
       <label>Плитка для рисования</label>
       <div id="pal" class="palbox"></div>
 
-      <div style="margin-top:12px;">
-        <button class="mini" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
-        <button class="mini" onclick="undoE()">Отменить</button>
-        <button class="mini" onclick="initEditor()">Очистить</button>
-        <button class="mini btn-sec" onclick="autoFill()">Автозаполнение (хаос, без сот)</button>
-      </div>
+      <button class="mini" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
+      <button class="mini" onclick="undoE()">Отменить</button>
+      <button class="mini" onclick="initEditor()">Очистить</button>
+      <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
+
       <div class="note" id="eHint"></div>
-      <div class="note">Левая кнопка мыши — рисовать, правая — стереть. Треугольник кладётся парой: один блок = 2 треугольника. Соты ставятся по своей шестиугольной сетке (ряды через 15 см, в шахматном порядке) — кликни рядом с нужным местом, сота встанет в ближайшую позицию. Плитки ставятся только целыми, без подрезки и швов.</div>
+      <div class="note">Левая кнопка мыши — рисовать, правая — стереть блок. Треугольник кладётся парой: один блок = 2 треугольника. Плитки ставятся только целыми, без подрезки и швов.</div>
     </div>
 
     <div class="panel">
@@ -134,7 +130,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 4.7 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 4.8 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -154,15 +150,12 @@ var groups = [
   {g:"Прямоугольники", items:[
     {name:"Прямоугольник 12×48 см с фацетом", art:"90739043", unit:0.0576, pack:30}
   ]},
-  {g:"Соты", items:[
-    {name:"Плитка «Соты» зеркальная (графит/бронза)", art:"81929445", unit:0.02598, pack:6, hex:true}
-  ]},
   {g:"Другое", items:[
     {name:"Свой вариант", art:"", custom:true}
   ]}
 ];
 
-var flat = ;
+var flat=[];
 (function(){
   var sel=document.getElementById("sel"), tb=document.querySelector("#tbl tbody");
   var html="";
@@ -201,7 +194,7 @@ function setMode(m){
 // ================== РАСЧЁТ ПО ПЛОЩАДИ ==================
 function calc(){
   var it=flat[+document.getElementById("sel").value];
-  var name, unit, pack, hex=false;
+  var name, unit, pack;
   if(it.custom){
     var A=+document.getElementById("cA").value/100;
     var B=+document.getElementById("cB").value/100;
@@ -212,7 +205,7 @@ function calc(){
     if(!(unit>0)){ alert("Введите размеры"); return; }
     pack=Math.max(1, +document.getElementById("cPack").value || 1);
     name="Свой вариант";
-  } else { name=it.name; unit=it.unit; pack=it.pack; hex=!!it.hex; }
+  } else { name=it.name; unit=it.unit; pack=it.pack; }
 
   var area=+document.getElementById("area").value;
   var res=+document.getElementById("reserve").value/100;
@@ -233,7 +226,6 @@ function calc(){
 
 // ================== РЕДАКТОР РИСУНКА ==================
 var CELL_CM=5;
-var HEX_W=17.32, HEX_H=20, HEX_VS=15;
 var pal=[
   {id:"s10",  name:"Квадрат 10×10",      art:"82360908", w:2,h:2, kind:"rect", color:"#3b82f6"},
   {id:"s15",  name:"Квадрат 15×15",      art:"82360909", w:3,h:3, kind:"rect", color:"#06b6d4"},
@@ -242,10 +234,9 @@ var pal=[
   {id:"t15",  name:"Треугольники 15×15", art:"82360910", w:3,h:3, kind:"tri", color:"#f59e0b", n:2},
   {id:"t20",  name:"Треугольники 20×20", art:"82360911", w:4,h:4, kind:"tri", color:"#f97316", n:2},
   {id:"t30",  name:"Треугольники 30×30", art:"82360914", w:6,h:6, kind:"tri", color:"#d97706", n:2},
-  {id:"hex",  name:"Соты 17×20",         art:"81929445", w:0,h:0, kind:"hex",  color:"#e11d48", pack:6},
   {id:"eraser",name:"Ластик",            art:"",         w:0,h:0, kind:"erase", color:"#475569"}
 ];
-var eCols=0, eRows=0, eMap=null, eBlocks=, eHexes=, eUndo=, eTool="s30", eDirUp=true, eDown=false;
+var eCols=0, eRows=0, eMap=null, eBlocks=[], eTool="s30", eDirUp=true, eUndo=[], eDown=false;
 
 (function(){
   var box=document.getElementById("pal");
@@ -275,43 +266,12 @@ function initEditor(){
   if(!(W>0&&H>0)) return;
   eCols=Math.min(160,Math.ceil(W/CELL_CM));
   eRows=Math.min(160,Math.ceil(H/CELL_CM));
-  eMap=; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
-  eBlocks=; eHexes=; eUndo=;
+  eMap=[]; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
+  eBlocks=[]; eUndo=[];
   document.getElementById("eHint").textContent=
     "Сетка "+eCols+" × "+eRows+" ячеек по 5 см → закрывается "+(eCols*CELL_CM)+" × "+(eRows*CELL_CM)+" см";
   document.getElementById("resE").style.display="none";
   drawEditor();
-}
-
-function canPlace(cx,cy,w,h){
-  if(cx<0||cy<0||cx+w>eCols||cy+h>eRows) return false;
-  for(var y=cy;y<cy+h;y++)for(var x=cx;x<cx+w;x++) if(eMap[y*eCols+x]>=0) return false;
-  return true;
-}
-function placeBlock(p,cx,cy,dir){
-  var bi=eBlocks.length;
-  eBlocks.push({id:p.id, cx:cx, cy:cy, w:p.w, h:p.h, dir:(dir===undefined?eDirUp:dir)});
-  for(var y=cy;y<cy+p.h;y++)for(var x=cx;x<cx+p.w;x++) eMap[y*eCols+x]=bi;
-  return bi;
-}
-function hexCenterOf(h){
-  var off=(h.r%2)?HEX_W/2:0;
-  return {x:HEX_W/2 + h.c*HEX_W + off, y:HEX_H/2 + h.r*HEX_VS};
-}
-function hexCells(cx,cy){
-  var x0=Math.max(0,Math.floor((cx-HEX_W/2)/CELL_CM));
-  var x1=Math.min(eCols-1,Math.ceil((cx+HEX_W/2)/CELL_CM)-1);
-  var y0=Math.max(0,Math.floor((cy-HEX_H/2)/CELL_CM));
-  var y1=Math.min(eRows-1,Math.ceil((cy+HEX_H/2)/CELL_CM)-1);
-  var list=;
-  for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++) list.push(y*eCols+x);
-  return list;
-}
-function removeHexSilent(hi){
-  var h=eHexes[hi]; if(!h) return;
-  var c=hexCenterOf(h);
-  hexCells(c.x,c.y).forEach(function(idx){ if(eMap[idx]===-2-hi) eMap[idx]=-1; });
-  eHexes[hi]=null;
 }
 
 function paint(cx,cy){
@@ -319,118 +279,80 @@ function paint(cx,cy){
   var p=palById(eTool);
   if(p.kind==="erase"){ removeAt(cx,cy); drawEditor(); return; }
   if(cx+p.w>eCols||cy+p.h>eRows) return;
-  var rb=, rh=;
+  var removed=[];
   for(var y=cy;y<cy+p.h;y++)for(var x=cx;x<cx+p.w;x++){
-    var v=eMap[y*eCols+x];
-    if(v>=0 && !rb.some(function(r){return r.idx===v;})){
-      var b0=eBlocks[v];
-      rb.push({idx:v, data:{id:b0.id,cx:b0.cx,cy:b0.cy,w:b0.w,h:b0.h,dir:b0.dir}});
-    } else if(v<=-2){
-      var hi=-v-2;
-      if(eHexes[hi] && !rh.some(function(r){return r.idx===hi;}))
-        rh.push({idx:hi, data:{r:eHexes[hi].r, c:eHexes[hi].c}});
+    var bi0=eMap[y*eCols+x];
+    if(bi0>=0 && !removed.some(function(r){return r._idx===bi0;})){
+      var b0=eBlocks[bi0];
+      removed.push({_idx:bi0, id:b0.id, cx:b0.cx, cy:b0.cy, w:b0.w, h:b0.h, dir:b0.dir});
     }
   }
-  rb.forEach(function(b){
-    var d=b.data;
-    for(var y=d.cy;y<d.cy+d.h;y++)for(var x=d.cx;x<d.cx+d.w;x++) eMap[y*eCols+x]=-1;
-    eBlocks[b.idx]=null;
+  removed.forEach(function(b){
+    for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
+    eBlocks[b._idx]=null;
   });
-  rh.forEach(function(h){ removeHexSilent(h.idx); });
-  var bi=placeBlock(p,cx,cy);
-  eUndo.push({rb:rb, rh:rh, added:{type:"b", idx:bi}});
-  drawEditor();
-}
-
-function tryPlaceHex(xcm,ycm){
-  var W=+document.getElementById("eW").value, H=+document.getElementById("eH").value;
-  var r=Math.round((ycm-HEX_H/2)/HEX_VS);
-  if(r<0) return;
-  var off=(r%2)?HEX_W/2:0;
-  var c=Math.round((xcm-HEX_W/2-off)/HEX_W);
-  if(c<0) return;
-  var cx=HEX_W/2 + c*HEX_W + off, cy=HEX_H/2 + r*HEX_VS;
-  if(cx-HEX_W/2<-0.01 || cx+HEX_W/2>W+0.01 || cy-HEX_H/2<-0.01 || cy+HEX_H/2>H+0.01) return;
-  for(var i=0;i<eHexes.length;i++){
-    var h=eHexes[i];
-    if(h && h.r===r && h.c===c) return;
-  }
-  var cells=hexCells(cx,cy);
-  for(i=0;i<cells.length;i++) if(eMap[cells[i]]>=0) return;
-  var hi2=eHexes.length; eHexes.push({r:r, c:c});
-  cells.forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-2-hi2; });
-  eUndo.push({rb:, rh:, added:{type:"h", idx:hi2}});
+  var block={id:p.id, cx:cx, cy:cy, w:p.w, h:p.h, dir:eDirUp};
+  var bi=eBlocks.length; eBlocks.push(block);
+  for(var y2=cy;y2<cy+p.h;y2++)for(var x2=cx;x2<cx+p.w;x2++) eMap[y2*eCols+x2]=bi;
+  eUndo.push({removed:removed, added:bi});
   drawEditor();
 }
 
 function removeAt(cx,cy){
-  var idx=cy*eCols+cx;
-  if(idx<0||idx>=eMap.length) return;
-  var v=eMap[idx];
-  if(v>=0){
-    var b=eBlocks[v];
-    for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
-    eBlocks[v]=null;
-    eUndo.push({rb:[{idx:v, data:{id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir}}], rh:, added:null});
-  } else if(v<=-2){
-    var hi=-v-2, h=eHexes[hi];
-    removeHexSilent(hi);
-    eUndo.push({rb:, rh:[{idx:hi, data:{r:h.r, c:h.c}}], added:null});
-  }
+  var bi=eMap[cy*eCols+cx];
+  if(bi===undefined || bi<0) return;
+  var b=eBlocks[bi];
+  for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
+  eBlocks[bi]=null;
+  eUndo.push({removed:[{_idx:bi, id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir}], added:null});
 }
 
 function undoE(){
   var u=eUndo.pop(); if(!u) return;
-  if(u.added){
-    if(u.added.type==="b"){
-      var b=eBlocks[u.added.idx];
-      if(b){
-        for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
-        eBlocks[u.added.idx]=null;
-      }
-    } else if(u.added.type==="h"){
-      removeHexSilent(u.added.idx);
-    }
+  if(u.added!==null){
+    var b=eBlocks[u.added];
+    if(b){ for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1; eBlocks[u.added]=null; }
   }
-  (u.rh||).forEach(function(h){
-    eHexes[h.idx]={r:h.data.r, c:h.data.c};
-    var c=hexCenterOf(h.data);
-    hexCells(c.x,c.y).forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-2-h.idx; });
-  });
-  (u.rb||).forEach(function(b){
-    eBlocks[b.idx]=b.data;
-    var d=b.data;
-    for(var y=d.cy;y<d.cy+d.h;y++)for(var x=d.cx;x<d.cx+d.w;x++) eMap[y*eCols+x]=b.idx;
+  (u.removed||[]).forEach(function(b){
+    eBlocks[b._idx]={id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir};
+    for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=b._idx;
   });
   drawEditor();
 }
 
-function autoFill(){
-  if(!eMap) initEditor();
-  var fillers=pal.filter(function(p){ return p.kind!=="hex" && p.kind!=="erase"; });
-  if(fillers.length===0){ alert("Нет плиток для автозаполнения (соты исключены)"); return; }
-  var attempts=eCols*eRows*3;
-  var placed=0;
-  for(var a=0;a<attempts;a++){
-    var x=Math.floor(Math.random()*eCols);
-    var y=Math.floor(Math.random()*eRows);
-    var p=fillers[Math.floor(Math.random()*fillers.length)];
-    if(x+p.w>eCols || y+p.h>eRows) continue;
-    if(!canPlace(x,y,p.w,p.h)) continue;
-    placeBlock(p,x,y);
-    placed++;
-  }
-  eUndo.push({rb:, rh:, added:{type:"auto", count:placed}});
-  drawEditor();
-  document.getElementById("eHint").textContent="Автозаполнение завершено: размещено "+placed+" блоков.";
+function drawEditor(){
+  var cv=document.getElementById("ecv");
+  if(!eMap){ cv.style.display="none"; return; }
+  var px=Math.max(6,Math.floor(Math.min(880/eCols,460/eRows)));
+  cv.width=eCols*px; cv.height=eRows*px; cv.style.display="block";
+  var ctx=cv.getContext("2d");
+  ctx.fillStyle="#0a0f1c"; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle="rgba(143,163,200,.15)"; ctx.lineWidth=1;
+  for(var i=0;i<=eCols;i++){ ctx.beginPath(); ctx.moveTo(i*px+.5,0); ctx.lineTo(i*px+.5,cv.height); ctx.stroke(); }
+  for(var j=0;j<=eRows;j++){ ctx.beginPath(); ctx.moveTo(0,j*px+.5); ctx.lineTo(cv.width,j*px+.5); ctx.stroke(); }
+  eBlocks.forEach(function(b){
+    if(!b) return;
+    var p=palById(b.id);
+    var x=b.cx*px, y=b.cy*px, w=b.w*px, h=b.h*px;
+    ctx.fillStyle=p.color; ctx.fillRect(x,y,w,h);
+    if(p.kind==="tri"){
+      ctx.fillStyle="rgba(255,255,255,.35)"; ctx.beginPath();
+      if(b.dir){ ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x,y+h); }
+      else    { ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h); }
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.beginPath();
+      if(b.dir){ ctx.moveTo(x,y+h); ctx.lineTo(x+w,y); } else { ctx.moveTo(x,y); ctx.lineTo(x+w,y+h); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle="rgba(13,19,33,.9)";
+    ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+  });
 }
 
 function editorCalc(){
   if(!eMap){ initEditor(); }
   var counts={};
   eBlocks.forEach(function(b){ if(!b) return; counts[b.id]=(counts[b.id]||0)+1; });
-  var hexCount=0;
-  eHexes.forEach(function(h){ if(h) hexCount++; });
   var res=+document.getElementById("eR").value/100;
   var wallW=+document.getElementById("eW").value, wallH=+document.getElementById("eH").value;
   var wallArea=wallW*wallH/10000;
@@ -447,20 +369,11 @@ function editorCalc(){
     var buy=Math.ceil(pieces*(1+res));
     var area=(p.w*CELL_CM/100)*(p.h*CELL_CM/100);
     placedArea+=c*area;
-    var buyTxt=fmt(buy)+" шт";
-    if(p.pack>1) buyTxt+=" ("+Math.ceil(buy/p.pack)+" уп. по "+p.pack+")";
     html+="<tr><td>"+p.name+' <span style="color:var(--muted)">(арт. '+p.art+')</span></td>'+
-      "<td><b>"+fmt(pieces)+" шт</b>"+(nn>1?" ("+c+" блоков)":"")+"</td><td><b>"+buyTxt+"</b></td></tr>";
+      "<td><b>"+fmt(pieces)+" шт</b>"+(nn>1?" ("+c+" блоков)":"")+"</td><td><b>"+fmt(buy)+" шт</b></td></tr>";
   });
-  if(hexCount>0){
-    any=true;
-    var hbuy=Math.ceil(hexCount*(1+res));
-    placedArea+=hexCount*0.02598;
-    html+="<tr><td>Соты 17×20 <span style='color:var(--muted)'>(арт. 81929445)</span></td>"+
-      "<td><b>"+hexCount+" шт</b></td><td><b>"+hbuy+" шт ("+Math.ceil(hbuy/6)+" уп. по 6)</b></td></tr>";
-  }
   html+="</table>";
-  if(!any) html+="<div class='note'>Рисунок пустой — поставь плитку на холст.</div>";
+  if(!any) html+="<div class='note'>Рисунок пустой — поставь хотя бы одну плитку.</div>";
   else html+="Плитками закрыто: "+placedArea.toFixed(2)+" м² из "+wallArea.toFixed(2)+" м² стены"+
     (placedArea<wallArea?" — осталось пустым "+(wallArea-placedArea).toFixed(2)+" м²":"");
 
@@ -468,88 +381,20 @@ function editorCalc(){
   el.innerHTML=html; el.style.display="block";
 }
 
-function drawEditor(){
-  var cv=document.getElementById("ecv");
-  var ctx=cv.getContext("2d");
-  var r=cv.getBoundingClientRect();
-  var px=r.width/eCols, py=r.height/eRows;
-  cv.width=r.width; cv.height=r.height;
-  ctx.fillStyle="#0a0f1c"; ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.strokeStyle="#2a3a5c"; ctx.lineWidth=1;
-  for(var y=0;y<=eRows;y++) ctx.beginPath(), ctx.moveTo(0,y*py), ctx.lineTo(cv.width,y*py), ctx.stroke();
-  for(var x=0;x<=eCols;x++) ctx.beginPath(), ctx.moveTo(x*px,0), ctx.lineTo(x*px,cv.height), ctx.stroke();
-  ctx.fillStyle="#1b2740"; ctx.strokeStyle="#2a3a5c";
-  eBlocks.forEach(function(b){
-    if(!b) return;
-    var p=palById(b.id);
-    var x=b.cx*px, y=b.cy*py, w=b.w*px, h=b.h*py;
-    ctx.fillStyle=p.color;
-    ctx.fillRect(x,y,w,h);
-    ctx.strokeRect(x,y,w,h);
-  });
-  eHexes.forEach(function(h){
-    if(!h) return;
-    var off=(h.r%2)?HEX_W/2:0;
-    var cx=HEX_W/2 + h.c*HEX_W + off, cy=HEX_H/2 + h.r*HEX_VS;
-    var x=cx/CELL_CM*px, y=cy/CELL_CM*py;
-    var w=HEX_W/CELL_CM*px, h=HEX_H/CELL_CM*py;
-    ctx.fillStyle="#e11d48";
-    ctx.beginPath();
-    ctx.moveTo(x,y);
-    ctx.lineTo(x+w/2,y);
-    ctx.lineTo(x+w,y+h/2);
-    ctx.lineTo(x+w/2,y+h);
-    ctx.lineTo(x,y+h);
-    ctx.lineTo(x+w/2,y+h/2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  });
-}
-
+// ---- мышь и касания ----
+var eCv=document.getElementById("ecv");
 function eCell(e){
   if(!eMap) return null;
-  var r=e.target.getBoundingClientRect();
+  var r=eCv.getBoundingClientRect();
   var x=Math.floor((e.clientX-r.left)/r.width*eCols);
   var y=Math.floor((e.clientY-r.top)/r.height*eRows);
+  if(x<0||y<0||x>=eCols||y>=eRows) return null;
   return {x:x,y:y};
 }
-
-document.getElementById("ecv").addEventListener("mousedown", function(e){
-  if(e.button===2){ e.preventDefault(); }
-  var c=eCell(e); if(!c) return;
-  eDown=true;
-  if(e.button===0) paint(c.x,c.y);
-  else if(e.button===2) removeAt(c.x,c.y);
-});
-document.getElementById("ecv").addEventListener("mousemove", function(e){
-  if(!eDown) return;
-  var c=eCell(e); if(!c) return;
-  if(e.button===0) paint(c.x,c.y);
-  else if(e.button===2) removeAt(c.x,c.y);
-});
-document.getElementById("ecv").addEventListener("mouseup", function(){ eDown=false; });
-document.getElementById("ecv").addEventListener("contextmenu", function(e){ e.preventDefault(); });
-
-document.getElementById("ecv").addEventListener("touchstart", function(e){
-  var t=e.touches;
-  var c=eCell({clientX:t.clientX, clientY:t.clientY, target:e.target});
-  if(!c) return;
-  paint(c.x,c.y);
-}, {passive:false});
-document.getElementById("ecv").addEventListener("touchmove", function(e){
-  var t=e.touches;
-  var c=eCell({clientX:t.clientX, clientY:t.clientY, target:e.target});
-  if(!c) return;
-  paint(c.x,c.y);
-}, {passive:false});
-
-document.getElementById("ecv").addEventListener("click", function(e){
-  var c=eCell(e); if(!c) return;
-  var p=palById(eTool);
-  if(p.kind==="hex") tryPlaceHex(c.x*CELL_CM,c.y*CELL_CM);
-});
-
+eCv.addEventListener("pointerdown", function(e){ if(e.button===2) return; eDown=true; var c=eCell(e); if(c) paint(c.x,c.y); });
+window.addEventListener("pointerup", function(){ eDown=false; });
+eCv.addEventListener("pointermove", function(e){ if(eDown){ var c=eCell(e); if(c) paint(c.x,c.y); } });
+eCv.addEventListener("contextmenu", function(e){ e.preventDefault(); var c=eCell(e); if(c){ removeAt(c.x,c.y); drawEditor(); } });
 </script>
 </body>
 </html>
