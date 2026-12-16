@@ -1,371 +1,55 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Зеркальная плитка — калькулятор</title>
-<style>
-  :root{
-    --bg:#0d1321; --panel:#141c2e; --field:#1b2740; --line:#2a3a5c;
-    --text:#e8eefc; --muted:#8fa3c8; --accent:#3b82f6;
+function layoutCalc() {
+  var W = +document.getElementById("wW").value;
+  var H = +document.getElementById("wH").value;
+  if (!(W > 0 && H > 0)) { alert("Введите размеры стены"); return; }
+  var pp = patParams();
+  var g = 0; // Шов = 0
+  var reserve = +document.getElementById("wR").value / 100;
+
+  // --- НОВАЯ ЛОГИКА: ПОДГОНКА ПОД ЦЕЛОЕ ЧИСЛО ПЛИТОК ---
+  var pitchX = pp.pX + g;
+  var pitchY = pp.pY + g;
+
+  // Вычисляем максимально возможное количество целых плиток
+  var cols = Math.floor(W / pitchX);
+  var rows = Math.floor(H / pitchY);
+
+  // Если плиток не влезает ни одной — ошибка
+  if (cols < 1 || rows < 1) {
+    alert("Размеры стены меньше размера одной плитки. Увеличьте стену или выберите плитку поменьше.");
+    return;
   }
-  *{box-sizing:border-box; font-family:Arial, sans-serif;}
-  body{margin:0; background:var(--bg); color:var(--text);}
-  .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
-  h1{font-size:22px; margin:0 0 6px;}
-  .sub{color:var(--muted); font-size:13px; margin-bottom:18px;}
-  table{width:100%; border-collapse:collapse; margin-bottom:20px;}
-  th,td{padding:9px; border-bottom:1px solid var(--line); font-size:14px; text-align:left;}
-  th{color:var(--muted); font-weight:normal;}
-  .tabs{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
-  .tab{padding:8px 14px; border-radius:10px; background:var(--panel);
-       border:1px solid var(--line); color:var(--muted); cursor:pointer; font-size:13px;}
-  .tab.active{background:var(--accent); color:#fff; border-color:var(--accent);}
-  .panel{background:var(--panel); border-radius:14px; padding:18px; margin-bottom:16px;}
-  label{display:block; font-size:12px; letter-spacing:.5px; color:var(--muted); margin:12px 0 6px; text-transform:uppercase;}
-  input,select{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
-       background:var(--field); color:var(--text); font-size:16px; outline:none;}
-  input:focus,select:focus{border-color:var(--accent);}
-  select option{background:var(--field);}
-  .row{display:flex; gap:12px; flex-wrap:wrap;}
-  .row>div{flex:1; min-width:120px;}
-  .btn{width:100%; padding:14px; margin-top:16px; border:none; border-radius:12px;
-       background:var(--accent); color:#fff; font-size:16px; font-weight:bold; cursor:pointer;}
-  .btn:hover{filter:brightness(1.1);}
-  .result{margin-top:14px; background:var(--field); border-radius:10px; padding:14px;
-       font-size:15px; line-height:1.6; display:none;}
-  .result b{font-size:18px;}
-  .note{color:var(--muted); font-size:12px; line-height:1.6; margin-top:10px;}
-  .foot{color:var(--muted); font-size:12px; text-align:center; margin-top:20px;}
-  #cv{width:100%; border-radius:10px; display:none;}
-  .sw{display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:middle; margin-right:4px;}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>Зеркальная плитка — калькулятор</h1>
-  <div class="sub">База Лемана ПРО + раскладка стены с превью. Версия 3.1</div>
 
-  <div class="tabs">
-    <div class="tab active" id="tabCalc" onclick="setMode('calc')">По площади</div>
-    <div class="tab" id="tabLayout" onclick="setMode('layout')">Раскладка стены</div>
-  </div>
+  // Вычисляем фактическую закрытую площадь (без подрезки)
+  var coveredW = cols * pitchX;
+  var coveredH = rows * pitchY;
 
-  <!-- ============ РЕЖИМ 1: ПО ПЛОЩАДИ ============ -->
-  <div id="modeCalc">
-    <div class="panel">
-      <div style="font-size:12px; letter-spacing:.5px; color:var(--muted); margin-bottom:8px;">ШТУК НА 1 М² — ВСЕ РАЗМЕРЫ ЛЕМАНА ПРО</div>
-      <table id="tbl"><tbody></tbody></table>
-      <div class="note">Соты «Софья» — правильный шестиугольник 17,3 × 20 см, площадь одной соты 0,026 м². Плитки Sensea и KONSENSA — одинаковые размеры, разные серии.</div>
-    </div>
+  // Проверка: если стена не кратна плитке, мы просто не клеим подрезку.
+  // В выводе указываем, что закрыто не вся стена.
+  var isFull = (coveredW === W && coveredH === H);
 
-    <div class="panel">
-      <label>Товар</label>
-      <select id="sel"></select>
+  var fullCells = cols * rows;
+  var pcsExact = fullCells * pp.n;
+  var pcsBuy = Math.ceil(pcsExact * (1 + reserve));
 
-      <div id="custom" style="display:none;">
-        <label>Форма плитки</label>
-        <select id="cForm">
-          <option value="rect">Прямоугольник</option>
-          <option value="tri">Треугольник (прямоугольный)</option>
-          <option value="hex">Шестиугольник (сторона)</option>
-        </select>
-        <div class="row">
-          <div><label>Сторона A, см</label><input id="cA" type="number" value="20" min="1"></div>
-          <div><label>Сторона B, см</label><input id="cB" type="number" value="20" min="1"></div>
-        </div>
-        <label>Штук в упаковке (1 — штучная)</label>
-        <input id="cPack" type="number" value="1" min="1">
-      </div>
+  var html = "<b>" + pp.name + "</b><br>";
+  html += "Сетка: <b>" + cols + " × " + rows + "</b> целых плиток<br>";
+  
+  if (!isFull) {
+    html += "<span style='color:#f59e0b; font-weight:bold;'>Внимание:</span> Стена не кратна размеру плитки.<br>";
+    html += "Закрыто: <b>" + coveredW + " × " + coveredH + " см</b>.<br>";
+    html += "Оставшиеся края (" + (W - coveredW).toFixed(1) + " см справа, " + (H - coveredH).toFixed(1) + " см сверху) <b>не закрываются</b> (режим без подрезки).<br>";
+  } else {
+    html += "Стена полностью закрыта целыми плитками.<br>";
+  }
 
-      <div class="row">
-        <div><label>Площадь, м²</label><input id="area" type="number" value="1" min="0.1" step="0.1"></div>
-        <div><label>Запас, %</label><input id="reserve" type="number" value="10" min="0" max="50"></div>
-      </div>
+  html += "Всего плиток: <b>" + fmt(pcsExact) + " " + pp.one + "</b><br>";
+  html += "С запасом " + Math.round(reserve * 100) + "%: <b>" + fmt(pcsBuy) + " " + pp.one + "</b> к покупке";
 
-      <button class="btn" onclick="calc()">Рассчитать</button>
-      <div class="result" id="res"></div>
-    </div>
-  </div>
+  var el = document.getElementById("resL");
+  el.innerHTML = html;
+  el.style.display = "block";
 
-  <!-- ============ РЕЖИМ 2: РАСКЛАДКА СТЕНЫ ============ -->
-  <div id="modeLayout" style="display:none;">
-    <div class="panel">
-      <label>Узор</label>
-      <select id="pat" onchange="refreshPreview()">
-        <option value="grid">Ровная сетка (квадраты)</option>
-        <option value="snake">Змейка (треугольники 20×20, диагонали вразнобой)</option>
-        <option value="pyr">Пирамида (треугольники 20×20, диагонали в одну сторону)</option>
-        <option value="strip">Фартук: полосы 40×10</option>
-      </select>
-
-      <div id="gridSizeWrap">
-        <label>Размер квадрата</label>
-        <select id="gridSize" onchange="refreshPreview()">
-          <option value="10">10×10 см — 100 шт/м²</option>
-          <option value="15">15×15 см — 45 шт/м²</option>
-          <option value="20">20×20 см — 25 шт/м²</option>
-          <option value="30" selected>30×30 см — 12 шт/м²</option>
-        </select>
-      </div>
-
-      <div class="row">
-        <div><label>Ширина стены, см</label><input id="wW" type="number" value="150" min="1" oninput="refreshPreview()"></div>
-        <div><label>Высота стены, см</label><input id="wH" type="number" value="80" min="1" oninput="refreshPreview()"></div>
-      </div>
-      <div class="row">
-        <div><label>Шов, мм</label><input id="wG" type="number" value="2" min="0" max="10" step="0.5" oninput="refreshPreview()"></div>
-        <div><label>Запас, %</label><input id="wR" type="number" value="10" min="0" max="50"></div>
-      </div>
-
-      <button class="btn" onclick="layoutCalc()">Рассчитать раскладку</button>
-      <div class="result" id="resL"></div>
-      <div class="note">Подрезка: обрезок меньше трети плитки считается из новой целой плитки. Соты в раскладке не участвуют — для них нужна отдельная сетка.</div>
-    </div>
-
-    <div class="panel">
-      <div style="font-size:12px; letter-spacing:.5px; color:var(--muted); margin-bottom:10px;">ПРЕВЬЮ РАСКЛАДКИ</div>
-      <canvas id="cv"></canvas>
-      <div class="note" id="legend" style="display:none;">
-        <span class="sw" style="background:#3b82f6"></span>целая плитка&nbsp;&nbsp;
-        <span class="sw" style="background:linear-gradient(135deg,#2563eb 50%,#60a5fa 50%)"></span>два треугольника в ячейке&nbsp;&nbsp;
-        <span class="sw" style="background:#f59e0b"></span>подрезка
-      </div>
-    </div>
-  </div>
-
-  <div class="foot">Зеркальная плитка · версия 3.1 · база Лемана ПРО</div>
-</div>
-
-<script>
-// ================== БАЗА ТОВАРОВ ==================
-var groups = [
-  {g:"Квадраты", items:[
-    {name:"Mirox 3G Sensea квадрат 10×10 см", art:"82360908", unit:0.01,   pack:1},
-    {name:"Mirox 3G Sensea квадрат 15×15 см", art:"82360909", unit:0.0225, pack:1},
-    {name:"Mirox 3G Sensea квадрат 20×20 см", art:"82360912", unit:0.04,   pack:1},
-    {name:"Mirox 3G Sensea квадрат 30×30 см", art:"82360915", unit:0.09,   pack:1}
-  ]},
-  {g:"Треугольники", items:[
-    {name:"Mirox 3G Sensea треугольник 15×15 см", art:"82360910", unit:0.01125, pack:1},
-    {name:"Mirox 3G Sensea треугольник 20×20 см", art:"82360911", unit:0.02,    pack:1},
-    {name:"Mirox 3G Sensea треугольник 30×30 см", art:"82360914", unit:0.045,   pack:1}
-  ]},
-  {g:"Прямоугольники", items:[
-    {name:"Mirox 3G Sensea прямоугольник 20×30 см", art:"82360913", unit:0.06,   pack:1},
-    {name:"Mirox 3G прямоугольник 40×10 см",        art:"NNLM40",   unit:0.04,   pack:1},
-    {name:"Прямоугольник 12×48 см с фацетом",       art:"90739043", unit:0.0576, pack:30}
-  ]},
-  {g:"Соты", items:[
-    {name:"Плитка «Соты» зеркальная (графит/бронза)", art:"81929445", unit:0.02598, pack:6, hex:true}
-  ]},
-  {g:"Другое", items:[
-    {name:"Свой вариант", art:"", custom:true}
-  ]}
-];
-
-var flat=[];
-(function(){
-  var sel=document.getElementById("sel"), tb=document.querySelector("#tbl tbody");
-  var html="";
-  groups.forEach(function(gr){
-    html+='<optgroup label="'+gr.g+'">';
-    gr.items.forEach(function(it){
-      var k=flat.length; it.k=k; flat.push(it);
-      html+='<option value="'+k+'">'+it.name+(it.art?' · арт. '+it.art:'')+'</option>';
-      if(!it.custom){
-        var per=Math.ceil(1/it.unit);
-        var packs=it.pack>1?Math.ceil(per/it.pack)+" уп":per+" (штучная)";
-        tb.innerHTML+='<tr><td>'+it.name+' <span style="color:var(--muted)">(арт. '+it.art+')</span></td><td><b>'+per+' шт</b></td><td>'+packs+'</td></tr>';
-      }
-    });
-    html+='</optgroup>';
-  });
-  sel.innerHTML=html;
-})();
-
-function fmt(n){ return Math.round(n).toLocaleString("ru-RU"); }
-
-document.getElementById("sel").addEventListener("change", function(){
-  var it=flat[+this.value];
-  document.getElementById("custom").style.display = it.custom ? "block":"none";
-});
-
-// ================== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ==================
-function setMode(m){
-  document.getElementById("modeCalc").style.display   = m==="calc"   ? "block" : "none";
-  document.getElementById("modeLayout").style.display = m==="layout" ? "block" : "none";
-  document.getElementById("tabCalc").classList.toggle("active", m==="calc");
-  document.getElementById("tabLayout").classList.toggle("active", m==="layout");
-  if(m==="layout") refreshPreview();
+  // Обновляем превью, чтобы рисовать только целые плитки
+  refreshPreviewStrict(cols, rows, coveredW, coveredH);
 }
-
-// ================== РАСЧЁТ ПО ПЛОЩАДИ ==================
-function calc(){
-  var it=flat[+document.getElementById("sel").value];
-  var name, unit, pack, hex=false;
-  if(it.custom){
-    var A=+document.getElementById("cA").value/100;
-    var B=+document.getElementById("cB").value/100;
-    var f=document.getElementById("cForm").value;
-    if(f==="rect") unit=A*B;
-    else if(f==="tri") unit=A*B/2;
-    else unit=(3*Math.sqrt(3)/2)*A*A;
-    if(!(unit>0)){ alert("Введите размеры"); return; }
-    pack=Math.max(1, +document.getElementById("cPack").value || 1);
-    name="Свой вариант";
-  } else { name=it.name; unit=it.unit; pack=it.pack; hex=!!it.hex; }
-
-  var area=+document.getElementById("area").value;
-  var res=+document.getElementById("reserve").value/100;
-  if(!(area>0)){ alert("Введите площадь"); return; }
-  var need=area*(1+res);
-  var pcs=Math.ceil(need/unit);
-  var packs=pack>1?Math.ceil(pcs/pack):pcs;
-  var perM2=Math.ceil(1/unit);
-  var perPack=pack>1? (unit*pack).toFixed(2)+" м²" : null;
-  var html="<b>"+name+"</b><br>"+
-    "На 1 м²: <b>"+perM2+" шт</b> — площадь одной штуки "+unit.toFixed(4)+" м²<br>"+
-    (perPack? "Упаковка: "+pack+" шт = "+perPack+"<br>" : "")+
-    "Площадь с запасом: "+need.toFixed(2)+" м²<br>"+
-    "Покупать: <b>"+fmt(pcs)+" шт</b>"+(pack>1?" = <b>"+packs+" уп.</b>":"");
-  var el=document.getElementById("res");
-  el.innerHTML=html; el.style.display="block";
-}
-
-// ================== РАСКЛАДКА СТЕНЫ ==================
-function grid(W,H,pX,pY,g){
-  var pitchX=pX+g, pitchY=pY+g;
-  var cols=Math.floor((W+g)/pitchX);
-  var rows=Math.floor((H+g)/pitchY);
-  var rW=W-(cols*pitchX-g)-g; if(rW<0.5) rW=0;
-  var rH=H-(rows*pitchY-g)-g; if(rH<0.5) rH=0;
-  return {cols:cols, rows:rows, rW:rW, rH:rH};
-}
-
-function patParams(){
-  var pat=document.getElementById("pat").value;
-  if(pat==="grid"){
-    var s=+document.getElementById("gridSize").value;
-    return {pat:pat, pX:s, pY:s, n:1, one:"шт",
-      name:"Mirox 3G квадрат "+s+"×"+s+" см", cellDesc:"1 квадрат в ячейке"};
-  }
-  if(pat==="snake"||pat==="pyr"){
-    return {pat:pat, pX:20, pY:20, n:2,
-      one:"треугольников",
-      name:(pat==="snake"?"Змейка":"Пирамида")+" из треугольников 20×20 см",
-      cellDesc:"2 треугольника в ячейке 20×20"};
-  }
-  return {pat:"strip", pX:40, pY:10, n:1, one:"шт",
-    name:"Полосы 40×10 см", cellDesc:"1 полоса в ячейке"};
-}
-
-// ---------- ПРЕВЬЮ ----------
-function refreshPreview(){
-  var W=+document.getElementById("wW").value;
-  var H=+document.getElementById("wH").value;
-  if(!(W>0&&H>0)) return;
-  var pp=patParams();
-  var g=+document.getElementById("wG").value/10;
-  var gr=grid(W,H,pp.pX,pp.pY,g);
-
-  var cv=document.getElementById("cv");
-  var scale=Math.min(860/W,420/H);
-  cv.width=Math.max(4,Math.round(W*scale));
-  cv.height=Math.max(4,Math.round(H*scale));
-  cv.style.display="block";
-  document.getElementById("legend").style.display="block";
-  var ctx=cv.getContext("2d");
-  ctx.fillStyle="#0d1321"; ctx.fillRect(0,0,cv.width,cv.height);
-  var S=scale;
-
-  function border(x,y,w,h){
-    ctx.strokeStyle="rgba(13,19,33,.9)";
-    ctx.strokeRect(x*S+.5,y*S+.5,w*S-1,h*S-1);
-  }
-  function full(x,y,w,h){
-    ctx.fillStyle="#3b82f6"; ctx.fillRect(x*S,y*S,w*S,h*S); border(x,y,w,h);
-  }
-  function tri(x,y,w,h,dirUp){
-    ctx.fillStyle="#2563eb"; ctx.fillRect(x*S,y*S,w*S,h*S);
-    ctx.fillStyle="#60a5fa"; ctx.beginPath();
-    if(dirUp){ ctx.moveTo(x*S,y*S); ctx.lineTo((x+w)*S,y*S); ctx.lineTo(x*S,(y+h)*S); }
-    else    { ctx.moveTo(x*S,y*S); ctx.lineTo((x+w)*S,y*S); ctx.lineTo((x+w)*S,(y+h)*S); }
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.beginPath();
-    if(dirUp){ ctx.moveTo(x*S,(y+h)*S); ctx.lineTo((x+w)*S,y*S); }
-    else    { ctx.moveTo(x*S,y*S); ctx.lineTo((x+w)*S,(y+h)*S); }
-    ctx.stroke();
-    border(x,y,w,h);
-  }
-  function cut(x,y,w,h){
-    ctx.fillStyle="#f59e0b"; ctx.fillRect(x*S,y*S,w*S,h*S);
-    ctx.save(); ctx.beginPath(); ctx.rect(x*S,y*S,w*S,h*S); ctx.clip();
-    ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=1;
-    for(var k=-h*S;k<w*S;k+=6){
-      ctx.beginPath(); ctx.moveTo(x*S+k,(y+h)*S); ctx.lineTo(x*S+k+h*S,y*S); ctx.stroke();
-    }
-    ctx.restore(); border(x,y,w,h);
-  }
-
-  var pitchX=pp.pX+g, pitchY=pp.pY+g;
-  function yTop(j){ return H-(j+1)*pp.pY - j*g; }
-
-  var triMode = pp.pat==="snake"||pp.pat==="pyr";
-
-  for(var j=0;j<gr.rows;j++){
-    for(var i=0;i<gr.cols;i++){
-      var x=i*pitchX, y=yTop(j);
-      if(triMode) tri(x,y,pp.pX,pp.pY, pp.pat==="pyr" ? true : ((i+j)%2===0));
-      else full(x,y,pp.pX,pp.pY);
-    }
-  }
-  if(gr.rH>0){
-    for(i=0;i<gr.cols;i++) cut(i*pitchX,0,pp.pX,gr.rH);
-    if(gr.rW>0) cut(gr.cols*pitchX,0,gr.rW,gr.rH);
-  }
-  if(gr.rW>0){
-    for(j=0;j<gr.rows;j++) cut(gr.cols*pitchX, yTop(j), gr.rW, pp.pY);
-  }
-  return gr;
-}
-
-function layoutCalc(){
-  var W=+document.getElementById("wW").value;
-  var H=+document.getElementById("wH").value;
-  if(!(W>0&&H>0)){ alert("Введите размеры стены"); return; }
-  var pp=patParams();
-  var g=+document.getElementById("wG").value/10;
-  var reserve=+document.getElementById("wR").value/100;
-  var gr=grid(W,H,pp.pX,pp.pY,g);
-  refreshPreview();
-
-  var full=gr.cols*gr.rows;
-  var cutR=gr.rW>0?gr.rows:0;
-  var cutT=gr.rH>0?gr.cols:0;
-  var cutC=(gr.rW>0&&gr.rH>0)?1:0;
-  var cells=full+cutR+cutT+cutC;
-  var pcsExact=cells*pp.n;
-  var pcsBuy=Math.ceil(pcsExact*(1+reserve));
-
-  var html="<b>"+pp.name+"</b><br>"+
-    "Сетка: <b>"+gr.cols+" × "+gr.rows+"</b> целых ячеек («+ "+pp.cellDesc+"»)<br>"+
-    "Подрезка: справа "+(gr.rW>0?gr.rW.toFixed(1)+" см × "+gr.rows+" ряд":"нет")+
-    ", сверху "+(gr.rH>0?gr.rH.toFixed(1)+" см × "+gr.cols+" столб":"нет")+
-    (cutC?", угол":"")+"<br>"+
-    "Ячеек всего: "+cells+" → плиток: <b>"+fmt(pcsExact)+" "+pp.one+"</b><br>"+
-    "С запасом "+Math.round(reserve*100)+"%: <b>"+fmt(pcsBuy)+" "+pp.one+"</b> к покупке";
-
-  if(pp.pat==="grid"){
-    var unit=(pp.pX/100)*(pp.pX/100);
-    html+="<br>Проверка по площади: "+fmt((W*H/10000)*(1+reserve)/unit)+" шт (расчёт «по площади»)";
-  }
-  var el=document.getElementById("resL");
-  el.innerHTML=html; el.style.display="block";
-}
-
-// первый рисунок сразу при открытии вкладки
-refreshPreview();
-</script>
-</body>
-</html>
