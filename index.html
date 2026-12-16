@@ -59,7 +59,7 @@
 <body>
 <div class="wrap">
   <h1>Зеркальная плитка — калькулятор</h1>
-  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 5.1 (автоподбор: квадраты и углы)</div>
+  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 5.2 (автоподбор по реальным схемам раскладки)</div>
 
   <div class="tabs">
     <div class="tab active" id="tabCalc" onclick="setMode('calc')">По площади</div>
@@ -116,6 +116,15 @@
       <label>Плитка для рисования</label>
       <div id="pal" class="palbox"></div>
 
+      <label>Схема автоподбора</label>
+      <select id="ePat">
+        <option value="chess">Шахматка: квадрат ↔ угол</option>
+        <option value="herringbone">Ёлочка из углов</option>
+        <option value="diagonal">Диагональ (углы в одну сторону)</option>
+        <option value="basket">Плетёнка (большой–мелкий 2×2)</option>
+        <option value="brick">Кирпичная кладка</option>
+      </select>
+
       <button class="mini" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
       <button class="mini" onclick="undoE()">Отменить</button>
       <button class="mini" onclick="initEditor()">Очистить</button>
@@ -133,7 +142,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 5.1 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 5.2 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -404,45 +413,96 @@ function undoE(){
   drawEditor();
 }
 
-// ================== АВТОПОДБОР: КВАДРАТЫ И УГЛЫ ==================
-function autoLayout(){
-  initEditor(); // очистить холст
+// ================== АВТОПОДБОР ПО РЕАЛЬНЫМ СХЕМАМ ==================
+var MOD=6; // модуль 30 см (6 ячеек по 5 см)
 
-  var MOD=6; // модуль 30 см (6 ячеек по 5 см)
-  var sq  = palById("s30"), sqS = palById("s15");
-  var tr  = palById("t30"), trS = palById("t15");
-  var placed=0;
+// модуль квадрата: большой 30×30 или четыре 15×15
+function squareModule(mx,my){
+  if(Math.random()<0.5){ placeBlock(palById("s30"),mx,my); return 1; }
+  placeBlock(palById("s15"),mx,my); placeBlock(palById("s15"),mx+3,my);
+  placeBlock(palById("s15"),mx,my+3); placeBlock(palById("s15"),mx+3,my+3);
+  return 4;
+}
+// модуль «углов»: блок 30×30 (2 треугольника) или четыре 15×15
+function triModule(mx,my,dir){
+  if(Math.random()<0.5){ placeBlock(palById("t30"),mx,my,dir); return 2; }
+  placeBlock(palById("t15"),mx,my,dir); placeBlock(palById("t15"),mx+3,my,dir);
+  placeBlock(palById("t15"),mx,my+3,dir); placeBlock(palById("t15"),mx+3,my+3,dir);
+  return 8;
+}
 
-  // 1. Шахматная раскладка модулями 30×30
-  for(var my=0; my+MOD<=eRows; my+=MOD){
+// 1. ШАХМАТКА: квадрат ↔ угол через клетку
+function patChess(){
+  var n=0;
+  for(var my=0; my+MOD<=eRows; my+=MOD)
     for(var mx=0; mx+MOD<=eCols; mx+=MOD){
       var even=(((mx/MOD)+(my/MOD))%2)===0;
-      var dir=Math.random()<0.5; // случайная диагональ у треугольников
-      if(even){
-        // модуль квадрата: либо один 30×30, либо четыре 15×15
-        if(Math.random()<0.5){
-          placeBlock(sq,mx,my); placed++;
-        } else {
-          placeBlock(sqS,mx,    my);    placed++;
-          placeBlock(sqS,mx+3,  my);    placed++;
-          placeBlock(sqS,mx,    my+3);  placed++;
-          placeBlock(sqS,mx+3,  my+3);  placed++;
-        }
-      } else {
-        // модуль «углов»: либо блок 30×30 (2 треугольника), либо четыре 15×15
-        if(Math.random()<0.5){
-          placeBlock(tr,mx,my,dir); placed++;
-        } else {
-          placeBlock(trS,mx,    my,    dir); placed++;
-          placeBlock(trS,mx+3,  my,    dir); placed++;
-          placeBlock(trS,mx,    my+3,  dir); placed++;
-          placeBlock(trS,mx+3,  my+3,  dir); placed++;
-        }
+      var dir=Math.random()<0.5;
+      n += even ? squareModule(mx,my) : triModule(mx,my,dir);
+    }
+  return {name:"Шахматка: квадрат ↔ угол", n:n};
+}
+
+// 2. ЁЛОЧКА: углы с чередующейся диагональю — зигзаг по вертикали
+function patHerringbone(){
+  var n=0;
+  for(var my=0; my+MOD<=eRows; my+=MOD)
+    for(var mx=0; mx+MOD<=eCols; mx+=MOD){
+      var dir=(((mx/MOD)+(my/MOD))%2)===0;
+      n += triModule(mx,my,dir);
+    }
+  return {name:"Ёлочка из углов", n:n};
+}
+
+// 3. ДИАГОНАЛЬ: все углы в одну сторону (направление — с кнопки «Диагональ»)
+function patDiagonal(){
+  var n=0;
+  for(var my=0; my+MOD<=eRows; my+=MOD)
+    for(var mx=0; mx+MOD<=eCols; mx+=MOD)
+      n += triModule(mx,my,eDirUp);
+  return {name:"Диагональ (углы в одну сторону)", n:n};
+}
+
+// 4. ПЛЕТЁНКА: супермодуль 60×60 — большой квадрат и четыре мелких по кругу
+function patBasket(){
+  var SM=MOD*2, n=0;
+  for(var sy=0; sy+SM<=eRows; sy+=SM)
+    for(var sx=0; sx+SM<=eCols; sx+=SM){
+      n += placeBlock(palById("s30"),sx,sy) ? 1 : 1;                       // большой
+      placeBlock(palById("s15"),sx+MOD,sy);                                // 4 мелких справа
+      placeBlock(palById("s15"),sx+MOD+3,sy);
+      placeBlock(palById("s15"),sx+MOD,sy+3);
+      placeBlock(palById("s15"),sx+MOD+3,sy+3); n+=4;
+      placeBlock(palById("s15"),sx,sy+MOD);                                // 4 мелких снизу
+      placeBlock(palById("s15"),sx+3,sy+MOD);
+      placeBlock(palById("s15"),sx,sy+MOD+3);
+      placeBlock(palById("s15"),sx+3,sy+MOD+3); n+=4;
+      n += placeBlock(palById("s30"),sx+MOD,sy+MOD) ? 1 : 1;               // большой в углу
+    }
+  return {name:"Плетёнка (большой–мелкий 2×2)", n:n};
+}
+
+// 5. КИРПИЧНАЯ КЛАДКА: ряды квадратов 30×30, чётные ряды сдвинуты на 15 см
+function patBrick(){
+  var n=0;
+  for(var my=0; my+MOD<=eRows; my+=MOD){
+    var odd=((my/MOD)%2)===1;
+    if(!odd){
+      for(var mx=0; mx+MOD<=eCols; mx+=MOD){ placeBlock(palById("s30"),mx,my); n++; }
+    } else {
+      // сдвиг на 15 см: мелкий квадрат, ряд больших, мелкий в конце
+      placeBlock(palById("s15"),0,my); n++;
+      for(var mx2=MOD-3; mx2+MOD<=eCols; mx2+=MOD){ placeBlock(palById("s30"),mx2,my); n++; }
+      if(eCols-(MOD-3+Math.floor((eCols-(MOD-3))/MOD)*MOD)===3){
+        placeBlock(palById("s15"),eCols-3,my); n++;
       }
     }
   }
+  return {name:"Кирпичная кладка", n:n};
+}
 
-  // 2. Остатки по краям (стена не кратна 30 см) — заполняем случайными плитками
+// добор остатков по краям случайными плитками
+function fillRemainders(){
   function areaFree(cx,cy,w,h){
     if(cx<0||cy<0||cx+w>eCols||cy+h>eRows) return false;
     for(var y=cy;y<cy+h;y++)
@@ -458,13 +518,24 @@ function autoLayout(){
     var p=fillers[Math.floor(Math.random()*fillers.length)];
     if(!areaFree(x,y,p.w,p.h)) continue;
     placeBlock(p,x,y,Math.random()<0.5);
-    placed++;
   }
+}
 
+function autoLayout(){
+  initEditor(); // очистить холст
+  var pat=String(document.getElementById("ePat").value||"chess");
+  var r;
+  if(pat==="chess")       r=patChess();
+  else if(pat==="herringbone") r=patHerringbone();
+  else if(pat==="diagonal")    r=patDiagonal();
+  else if(pat==="basket")      r=patBasket();
+  else if(pat==="brick")       r=patBrick();
+  else r=patChess();
+  fillRemainders();
   drawEditor();
-  editorCalc(); // сразу показать итог
+  editorCalc();
   document.getElementById("eHint").textContent=
-    "Автоподбор: чередование квадратов и углов. Блоков размещено: "+placed;
+    "Автоподбор по схеме «"+r.name+"». Модулей заполнено: "+r.n;
 }
 
 function drawEditor(){
