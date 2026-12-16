@@ -14,8 +14,9 @@
   *{box-sizing:border-box; font-family:Arial, sans-serif;}
   body{margin:0; background:var(--bg); color:var(--text);}
   .topbar{background:var(--lm-yellow); padding:14px 16px; display:flex; align-items:center; gap:14px;}
-  .logo{background:#111; color:var(--lm-yellow); font-weight:bold; font-size:14px;
-        padding:10px 14px; border-radius:8px; line-height:1.1; letter-spacing:.5px; white-space:nowrap;}
+  .logo{background:#000; color:var(--lm-yellow); font-weight:bold; font-size:17px;
+        padding:16px 22px; border-radius:14px; line-height:1.25; letter-spacing:1px;
+        white-space:nowrap; text-align:center; min-width:96px;}
   .topbar h1{font-size:20px; margin:0; color:#111;}
   .topbar .tag{font-size:12px; color:#333; margin-top:2px;}
   .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
@@ -133,7 +134,7 @@
       <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
 
       <div class="note" id="eHint"></div>
-      <div class="note">Левая кнопка мыши — рисовать, правая — убрать плитку (клик по любой её части). Треугольник — одна плитка, направление диагонали — красной кнопкой «Диагональ»: ↖ ↗ ↙ ↘. Ромбы — те же квадратные плитки, уложенные на 45°: кликни рядом с нужным местом, ромб встанет в ближайшую позицию своей диагональной сетки. Соты ставятся по шестиугольной сетке (ряды через 15 см, в шахматном порядке). Плитки ставятся только целыми, без подрезки и швов.</div>
+      <div class="note">Левая кнопка мыши — рисовать, правая — убрать плитку. Треугольник при каждом клике кладётся со следующим направлением по кругу: ↖ → ↗ → ↙ → ↘ (циклично, прямо во время рисования); красная кнопка «Диагональ» показывает текущее направление и сбрасывает цикл в любую точку. Ромбы и соты ставятся по своим сеткам — клик рядом с нужным местом, плитка встанет в ближайшую позицию. Плитки ставятся только целыми, без подрезки и швов.</div>
     </div>
 
     <div class="panel">
@@ -143,7 +144,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 5.6 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 5.7 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -242,7 +243,6 @@ function calc(){
 
 // ================== РЕДАКТОР РИСУНКА ==================
 var CELL_CM=5;
-// соты: сторона 10 см → ширина 17,32 см, высота 20 см, шаг рядов 15 см
 var HEX_W=17.32, HEX_H=20, HEX_VS=15;
 var pal=[
   {id:"s10",  name:"Квадрат 10×10",      art:"82360908", w:2,h:2, kind:"rect", color:"#3b82f6"},
@@ -259,9 +259,13 @@ var pal=[
 ];
 var eCols=0, eRows=0, eMap=null, eBlocks=[], eHexes=[], eDias=[], eTool="s30", eDir=0, eUndo=[], eDown=false;
 var DIR_ARROWS=["↖","↗","↙","↘"];
-var SQ2_2=0.70710678; // √2/2
+var SQ2_2=0.70710678;
 
-function diaR(a){ return a*SQ2_2; } // полудиагональ ромба из квадрата со стороной a
+function diaR(a){ return a*SQ2_2; }
+function dirLabel(){ return DIR_ARROWS[eDir]; }
+function refreshDirBtn(){
+  document.getElementById("eDir").textContent="Диагональ: "+dirLabel();
+}
 
 (function(){
   var box=document.getElementById("pal");
@@ -277,9 +281,10 @@ function diaR(a){ return a*SQ2_2; } // полудиагональ ромба и�
 function markPal(){
   pal.forEach(function(p){ document.getElementById("pb_"+p.id).classList.toggle("active", eTool===p.id); });
 }
+// ручное переключение направления (сбрасывает цикл в выбранную точку)
 function toggleDir(){
   eDir=(eDir+1)%4;
-  document.getElementById("eDir").textContent="Диагональ: "+DIR_ARROWS[eDir];
+  refreshDirBtn();
 }
 function palById(id){
   for(var i=0;i<pal.length;i++) if(pal[i].id===id) return pal[i];
@@ -296,6 +301,7 @@ function initEditor(){
   document.getElementById("eHint").textContent=
     "Сетка "+eCols+" × "+eRows+" ячеек по 5 см → закрывается "+(eCols*CELL_CM)+" × "+(eRows*CELL_CM)+" см";
   document.getElementById("resE").style.display="none";
+  refreshDirBtn();
   drawEditor();
 }
 
@@ -343,11 +349,10 @@ function tryPlaceHex(xcm,ycm){
   if(cx-HEX_W/2<-0.01 || cx+HEX_W/2>W+0.01 || cy-HEX_H/2<-0.01 || cy+HEX_H/2>H+0.01) return;
   for(var i=0;i<eHexes.length;i++){
     var h=eHexes[i];
-    if(h && h.r===r && h.c===c) return; // здесь уже стоит сота
+    if(h && h.r===r && h.c===c) return;
   }
   var cells=hexCells(cx,cy);
-  for(i=0;i<cells.length;i++) if(eMap[cells[i]]>=0) return; // мешает прямоугольная плитка
-  // не пересекается ли с ромбами
+  for(i=0;i<cells.length;i++) if(eMap[cells[i]]>=0) return;
   for(i=0;i<eDias.length;i++){
     var d=eDias[i];
     if(!d) continue;
@@ -360,7 +365,6 @@ function tryPlaceHex(xcm,ycm){
 }
 
 // ---- ромбы на своей диагональной сетке ----
-// центры в узлах решётки с шагом r=a·√2/2, заняты узлы с чётной суммой (i+j)
 function nearestDiaNode(xcm,ycm,r){
   var i=Math.round(xcm/r), j=Math.round(ycm/r);
   if((((i+j)%2)+2)%2!==0){
@@ -374,7 +378,6 @@ function nearestDiaNode(xcm,ycm,r){
   }
   return {i:i, j:j};
 }
-// пересекает ли ромб d прямоугольник [x0,y0]-[x1,y1] (в см)
 function rectDiaHit(x0,y0,x1,y1,d){
   var r=diaR(d.a);
   var dx=Math.max(0, x0-d.cx, d.cx-x1);
@@ -402,13 +405,11 @@ function tryPlaceDia(a,xcm,ycm){
   var n=nearestDiaNode(xcm,ycm,r);
   var cx=n.i*r, cy=n.j*r;
   if(cx-r<-0.01 || cx+r>W+0.01 || cy-r<-0.01 || cy+r>H+0.01) return;
-  // не пересекается ли с другими ромбами (в т.ч. другого размера)
   for(var i=0;i<eDias.length;i++){
     var d=eDias[i];
     if(!d) continue;
     if(Math.abs(d.cx-cx)+Math.abs(d.cy-cy) < diaR(d.a)+r-0.01) return;
   }
-  // не пересекается ли с прямоугольными плитками
   var cells=diaCells({a:a,cx:cx,cy:cy});
   for(i=0;i<cells.length;i++){
     var v=eMap[cells[i]];
@@ -417,7 +418,6 @@ function tryPlaceDia(a,xcm,ycm){
       if(b && rectDiaHit(b.cx*CELL_CM, b.cy*CELL_CM, (b.cx+b.w)*CELL_CM, (b.cy+b.h)*CELL_CM, {a:a,cx:cx,cy:cy})) return;
     }
   }
-  // не пересекается ли с сотами
   for(i=0;i<eHexes.length;i++){
     var h=eHexes[i];
     if(!h) continue;
@@ -456,7 +456,6 @@ function paint(cx,cy){
         rh.push({idx:hi, data:{r:eHexes[hi].r, c:eHexes[hi].c}});
     }
   }
-  // ромбы, пересекающие прямоугольник новой плитки
   var px0=cx*CELL_CM, py0=cy*CELL_CM, px1=(cx+p.w)*CELL_CM, py1=(cy+p.h)*CELL_CM;
   eDias.forEach(function(d,idx){
     if(d && rectDiaHit(px0,py0,px1,py1,d) && !rd.some(function(r){return r.idx===idx;}))
@@ -469,7 +468,13 @@ function paint(cx,cy){
   });
   rh.forEach(function(h){ removeHexSilent(h.idx); });
   rd.forEach(function(d){ removeDiaSilent(d.idx); });
+
   var bi=placeBlock(p,cx,cy);
+  // циклический поворот треугольника: следующий клик — следующее направление
+  if(p.kind==="tri"){
+    eDir=(eDir+1)%4;
+    refreshDirBtn();
+  }
   eUndo.push({rb:rb, rh:rh, rd:rd, added:{type:"b", idx:bi}});
   drawEditor();
 }
@@ -497,13 +502,37 @@ function removeAt(cx,cy){
   }
 }
 
+// поворот уже поставленного треугольника по клику правой кнопкой
+function rotateTriAt(cx,cy){
+  var idx=cy*eCols+cx;
+  if(idx<0||idx>=eMap.length) return false;
+  var v=eMap[idx];
+  if(v>=0){
+    var b=eBlocks[v];
+    if(!b) return false;
+    var p=palById(b.id);
+    if(p && p.kind==="tri"){
+      b.dir=(b.dir+1)%4;
+      eUndo.push({rb:[], rh:[], rd:[], added:null,
+                  rot:{idx:v, dir:b.dir}});
+      drawEditor();
+      return true;
+    }
+  }
+  return false;
+}
+
 function undoE(){
   var u=eUndo.pop(); if(!u) return;
+  if(u.rot){
+    var b=eBlocks[u.rot.idx];
+    if(b){ b.dir=(b.dir+3)%4; } // обратный поворот
+  }
   if(u.added){
     if(u.added.type==="b"){
-      var b=eBlocks[u.added.idx];
-      if(b){
-        for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
+      var b2=eBlocks[u.added.idx];
+      if(b2){
+        for(var y=b2.cy;y<b2.cy+b2.h;y++)for(var x=b2.cx;x<b2.cx+b2.w;x++) eMap[y*eCols+x]=-1;
         eBlocks[u.added.idx]=null;
       }
     } else if(u.added.type==="h"){
@@ -554,7 +583,6 @@ function drawEditor(){
   ctx.strokeStyle="rgba(143,163,200,.15)"; ctx.lineWidth=1;
   for(var i=0;i<=eCols;i++){ ctx.beginPath(); ctx.moveTo(i*CELL_CM*px+.5,0); ctx.lineTo(i*CELL_CM*px+.5,cv.height); ctx.stroke(); }
   for(var j=0;j<=eRows;j++){ ctx.beginPath(); ctx.moveTo(0,j*CELL_CM*px+.5); ctx.lineTo(cv.width,j*CELL_CM*px+.5); ctx.stroke(); }
-  // блоки: квадраты и треугольники (4 ориентации)
   eBlocks.forEach(function(b){
     if(!b) return;
     var p=palById(b.id);
@@ -570,7 +598,6 @@ function drawEditor(){
       ctx.strokeRect(x+.5,y+.5,w-1,h-1);
     }
   });
-  // соты
   var hp=palById("hex");
   eHexes.forEach(function(h){
     if(!h) return;
@@ -587,7 +614,6 @@ function drawEditor(){
     ctx.fillStyle=hp.color; ctx.fill();
     ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.stroke();
   });
-  // ромбы
   eDias.forEach(function(d){
     if(!d) return;
     var p=palById(d.id);
@@ -665,7 +691,11 @@ eCv.addEventListener("pointerdown", function(e){
   if(e.button===2){
     e.preventDefault();
     var rc=eCell(e);
-    if(rc){ removeAt(rc.x,rc.y); drawEditor(); }
+    if(rc){
+      // сначала пробуем повернуть треугольник, если не вышло — удаляем
+      if(!rotateTriAt(rc.x,rc.y)){ removeAt(rc.x,rc.y); }
+      drawEditor();
+    }
     return;
   }
   eDown=true;
