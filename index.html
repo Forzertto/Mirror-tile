@@ -18,7 +18,6 @@
         padding:16px 22px; border-radius:14px; line-height:1.25; letter-spacing:1px;
         white-space:nowrap; text-align:center; min-width:96px;}
   .topbar h1{font-size:20px; margin:0; color:#111;}
-  .topbar .tag{font-size:12px; color:#333; margin-top:2px;}
   .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
   table{width:100%; border-collapse:collapse; margin-bottom:20px;}
   th,td{padding:9px; border-bottom:1px solid var(--line); font-size:14px; text-align:left;}
@@ -68,7 +67,6 @@
   <div class="logo">ЛЕМАНА<br>ПРО</div>
   <div>
     <h1>Зеркальная плитка — калькулятор</h1>
-    <div class="tag">Плитка, затирка и клей из ассортимента Лемана ПРО</div>
   </div>
 </div>
 
@@ -134,7 +132,7 @@
       <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
 
       <div class="note" id="eHint"></div>
-      <div class="note">Левая кнопка мыши — рисовать, правая — убрать плитку. Треугольник при каждом клике кладётся со следующим направлением по кругу: ↖ → ↗ → ↙ → ↘ (циклично, прямо во время рисования); красная кнопка «Диагональ» показывает текущее направление и сбрасывает цикл в любую точку. Ромбы и соты ставятся по своим сеткам — клик рядом с нужным местом, плитка встанет в ближайшую позицию. Плитки ставятся только целыми, без подрезки и швов.</div>
+      <div class="note">Левая кнопка мыши — рисовать, правая — убрать плитку (треугольник удаляется по попаданию в его контур). Треугольник при каждом клике кладётся со следующим направлением по кругу: ↖ → ↗ → ↙ → ↘; красная кнопка «Диагональ» сбрасывает цикл в любую точку. Треугольник ничего не удаляет: если он пересекает другую плитку, он просто не ставится. Соседние плитки ставятся вплотную к его катетам и гипотенузе. В один квадрат 15/20/30 входят два треугольника — ↖+↘ или ↗+↙, вместе они образуют полный квадрат. Квадраты, ромбы и соты заменяют друг друга, но треугольники не трогают. Плитки ставятся только целыми, без подрезки и швов.</div>
     </div>
 
     <div class="panel">
@@ -144,7 +142,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 5.7.1 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 5.7.2 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -257,14 +255,13 @@ var pal=[
   {id:"d20",  name:"Ромб 20×20",         art:"82360912", kind:"diam", a:20, color:"#a78bfa", pack:1},
   {id:"d30",  name:"Ромб 30×30",         art:"82360915", kind:"diam", a:30, color:"#f472b6", pack:1}
 ];
-var eCols=0, eRows=0, eMap=null, eBlocks=[], eHexes=[], eDias=[], eTool="s30", eDir=0, eUndo=[], eDown=false;
+var eCols=0, eRows=0, eMap=null, eBlocks=[], eTris=[], eHexes=[], eDias=[], eTool="s30", eDir=0, eUndo=[], eDown=false;
 var DIR_ARROWS=["↖","↗","↙","↘"];
 var SQ2_2=0.70710678;
 
 function diaR(a){ return a*SQ2_2; }
-function dirLabel(){ return DIR_ARROWS[eDir]; }
 function refreshDirBtn(){
-  document.getElementById("eDir").textContent="Диагональ: "+dirLabel();
+  document.getElementById("eDir").textContent="Диагональ: "+DIR_ARROWS[eDir];
 }
 
 (function(){
@@ -297,7 +294,7 @@ function initEditor(){
   eCols=Math.min(160,Math.ceil(W/CELL_CM));
   eRows=Math.min(160,Math.ceil(H/CELL_CM));
   eMap=[]; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
-  eBlocks=[]; eHexes=[]; eDias=[]; eUndo=[];
+  eBlocks=[]; eTris=[]; eHexes=[]; eDias=[]; eUndo=[];
   document.getElementById("eHint").textContent=
     "Сетка "+eCols+" × "+eRows+" ячеек по 5 см → закрывается "+(eCols*CELL_CM)+" × "+(eRows*CELL_CM)+" см";
   document.getElementById("resE").style.display="none";
@@ -310,10 +307,57 @@ function clearEditor(){
   initEditor();
 }
 
-// ---- прямоугольные блоки и треугольники ----
-function placeBlock(p,cx,cy,dir){
+// ================== ГЕОМЕТРИЯ: ПОЛИГОНЫ И SAT ==================
+// Все координаты — в сантиметрах. Касание (общая граница) пересечением НЕ считается.
+function polyIntersect(A,B){
+  var eps=0.02, PA=[A,B], p,i,k,d;
+  for(p=0;p<2;p++){
+    var P=PA[p], n=P.length/2;
+    for(i=0;i<n;i++){
+      var x1=P[2*i], y1=P[2*i+1];
+      var x2=P[2*((i+1)%n)], y2=P[2*((i+1)%n)+1];
+      var nx=y1-y2, ny=x2-x1;
+      var minA=1e18,maxA=-1e18,minB=1e18,maxB=-1e18;
+      for(k=0;k<A.length/2;k++){ d=A[2*k]*nx+A[2*k+1]*ny; if(d<minA)minA=d; if(d>maxA)maxA=d; }
+      for(k=0;k<B.length/2;k++){ d=B[2*k]*nx+B[2*k+1]*ny; if(d<minB)minB=d; if(d>maxB)maxB=d; }
+      if(maxA-minB<=eps || maxB-minA<=eps) return false;
+    }
+  }
+  return true;
+}
+function pointInPoly(px,py,P){
+  var inside=false, n=P.length/2;
+  for(var i=0,j=n-1;i<n;j=i++){
+    var xi=P[2*i], yi=P[2*i+1], xj=P[2*j], yj=P[2*j+1];
+    if(((yi>py)!=(yj>py)) && (px < (xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+// полигоны фигур в сантиметрах
+function blockPoly(b){
+  var x=b.cx*CELL_CM, y=b.cy*CELL_CM, w=b.w*CELL_CM, h=b.h*CELL_CM;
+  return [x,y, x+w,y, x+w,y+h, x,y+h];
+}
+function triPoly(t){
+  var x=t.cx*CELL_CM, y=t.cy*CELL_CM, s=t.w*CELL_CM;
+  if(t.dir===0) return [x,y, x+s,y, x,y+s];       // ↖ прямой угол слева сверху
+  if(t.dir===1) return [x+s,y, x+s,y+s, x,y];     // ↗ прямой угол справа сверху
+  if(t.dir===2) return [x,y, x,y+s, x+s,y+s];     // ↙ прямой угол слева снизу
+  return [x+s,y, x+s,y+s, x,y+s];                 // ↘ прямой угол справа снизу
+}
+function diaPoly(d){
+  var cx=d.cx, cy=d.cy, r=diaR(d.a);
+  return [cx,cy-r, cx+r,cy, cx,cy+r, cx-r,cy];
+}
+function hexPoly(h){
+  var c=hexCenterOf(h), cx=c.x, cy=c.y, hw=HEX_W/2, hh=HEX_H/2;
+  return [cx,cy-hh, cx+hw,cy-hh/2, cx+hw,cy+hh/2, cx,cy+hh, cx-hw,cy+hh/2, cx-hw,cy-hh/2];
+}
+
+// ---- прямоугольные блоки ----
+function placeBlock(p,cx,cy){
   var bi=eBlocks.length;
-  eBlocks.push({id:p.id, cx:cx, cy:cy, w:p.w, h:p.h, dir:(dir===undefined?eDir:dir)});
+  eBlocks.push({id:p.id, cx:cx, cy:cy, w:p.w, h:p.h});
   for(var y=cy;y<cy+p.h;y++)for(var x=cx;x<cx+p.w;x++) eMap[y*eCols+x]=bi;
   return bi;
 }
@@ -358,9 +402,15 @@ function tryPlaceHex(xcm,ycm){
     if(!d) continue;
     if(rectDiaHit(cx-HEX_W/2, cy-HEX_H/2, cx+HEX_W/2, cy+HEX_H/2, d)) return;
   }
+  // треугольники не трогаем: пересечение — сота не ставится
+  var hexP=hexPoly({r:r, c:c});
+  for(i=0;i<eTris.length;i++){
+    var t=eTris[i];
+    if(t && polyIntersect(hexP, triPoly(t))) return;
+  }
   var hi2=eHexes.length; eHexes.push({r:r, c:c});
   cells.forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-2-hi2; });
-  eUndo.push({rb:[], rh:[], rd:[], added:{type:"h", idx:hi2}});
+  eUndo.push({rb:[], rh:[], rd:[], rt:[], added:{type:"h", idx:hi2}});
   drawEditor();
 }
 
@@ -426,10 +476,16 @@ function tryPlaceDia(a,xcm,ycm){
     var dy=Math.max(0, Math.abs(c.y-cy)-HEX_H/2);
     if(dx+dy < r-0.01) return;
   }
+  // треугольники не трогаем: пересечение — ромб не ставится
+  var diaP=diaPoly({a:a, cx:cx, cy:cy});
+  for(i=0;i<eTris.length;i++){
+    var t=eTris[i];
+    if(t && polyIntersect(diaP, triPoly(t))) return;
+  }
   var di=eDias.length;
   eDias.push({id:palToolByA(a), a:a, cx:cx, cy:cy, i:n.i, j:n.j});
   cells.forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-1000-di; });
-  eUndo.push({rb:[], rh:[], rd:[], added:{type:"d", idx:di}});
+  eUndo.push({rb:[], rh:[], rd:[], rt:[], added:{type:"d", idx:di}});
   drawEditor();
 }
 function palToolByA(a){
@@ -438,18 +494,51 @@ function palToolByA(a){
   return "d30";
 }
 
+// ---- треугольники: точная геометрия, ничего не удаляют ----
+function tryPlaceTri(p,cx,cy){
+  var cand={id:p.id, cx:cx, cy:cy, w:p.w, dir:eDir};
+  var tp=triPoly(cand);
+  var i,b,t,d,h;
+  for(i=0;i<eBlocks.length;i++){ b=eBlocks[i]; if(b && polyIntersect(tp, blockPoly(b))) return; }
+  for(i=0;i<eTris.length;i++){   t=eTris[i];   if(t && polyIntersect(tp, triPoly(t)))   return; }
+  for(i=0;i<eDias.length;i++){   d=eDias[i];   if(d && polyIntersect(tp, diaPoly(d)))   return; }
+  for(i=0;i<eHexes.length;i++){  h=eHexes[i];  if(h && polyIntersect(tp, hexPoly(h)))  return; }
+  var ti=eTris.length;
+  eTris.push(cand);
+  eUndo.push({rb:[], rh:[], rd:[], rt:[], added:{type:"t", idx:ti}});
+  // циклический поворот: следующий клик — следующее направление
+  eDir=(eDir+1)%4;
+  refreshDirBtn();
+  drawEditor();
+}
+
 // ---- рисование ----
 function paint(cx,cy){
   if(cx<0||cy<0||cx>=eCols||cy>=eRows) return;
   var p=palById(eTool);
   if(p.kind==="hex"||p.kind==="diam"){ return; }
+
+  // ТРЕУГОЛЬНИК: только на свободное место, ничего не удаляет
+  if(p.kind==="tri"){
+    if(cx+p.w>eCols||cy+p.h>eRows) return;
+    tryPlaceTri(p,cx,cy);
+    return;
+  }
+
+  // КВАДРАТ: заменяет блоки/ромбы/соты, но не треугольники
   if(cx+p.w>eCols||cy+p.h>eRows) return;
+  var rectP=blockPoly({cx:cx, cy:cy, w:p.w, h:p.h});
+  // если пересекает треугольник — не ставим и ничего не удаляем
+  for(var i=0;i<eTris.length;i++){
+    var t=eTris[i];
+    if(t && polyIntersect(rectP, triPoly(t))) return;
+  }
   var rb=[], rh=[], rd=[];
   for(var y=cy;y<cy+p.h;y++)for(var x=cx;x<cx+p.w;x++){
     var v=eMap[y*eCols+x];
     if(v>=0 && !rb.some(function(r){return r.idx===v;})){
       var b0=eBlocks[v];
-      rb.push({idx:v, data:{id:b0.id,cx:b0.cx,cy:b0.cy,w:b0.w,h:b0.h,dir:b0.dir}});
+      rb.push({idx:v, data:{id:b0.id,cx:b0.cx,cy:b0.cy,w:b0.w,h:b0.h}});
     } else if(v<=-2 && v>-1000){
       var hi=-v-2;
       if(eHexes[hi] && !rh.some(function(r){return r.idx===hi;}))
@@ -470,12 +559,7 @@ function paint(cx,cy){
   rd.forEach(function(d){ removeDiaSilent(d.idx); });
 
   var bi=placeBlock(p,cx,cy);
-  // циклический поворот треугольника: следующий клик — следующее направление
-  if(p.kind==="tri"){
-    eDir=(eDir+1)%4;
-    refreshDirBtn();
-  }
-  eUndo.push({rb:rb, rh:rh, rd:rd, added:{type:"b", idx:bi}});
+  eUndo.push({rb:rb, rh:rh, rd:rd, rt:[], added:{type:"b", idx:bi}});
   drawEditor();
 }
 
@@ -488,17 +572,17 @@ function removeAt(cx,cy){
     if(!b){ eMap[idx]=-1; return; }
     for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
     eBlocks[v]=null;
-    eUndo.push({rb:[{idx:v, data:{id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir}}], rh:[], rd:[], added:null});
+    eUndo.push({rb:[{idx:v, data:{id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h}}], rh:[], rd:[], rt:[], added:null});
   } else if(v<=-2 && v>-1000){
     var hi=-v-2, h=eHexes[hi];
     if(!h){ eMap[idx]=-1; return; }
     removeHexSilent(hi);
-    eUndo.push({rb:[], rh:[{idx:hi, data:{r:h.r, c:h.c}}], rd:[], added:null});
+    eUndo.push({rb:[], rh:[{idx:hi, data:{r:h.r, c:h.c}}], rd:[], rt:[], added:null});
   } else if(v<=-1000){
     var di=-v-1000, d=eDias[di];
     if(!d){ eMap[idx]=-1; return; }
     removeDiaSilent(di);
-    eUndo.push({rb:[], rh:[], rd:[{idx:di, data:{id:d.id,a:d.a,cx:d.cx,cy:d.cy,i:d.i,j:d.j}}], added:null});
+    eUndo.push({rb:[], rh:[], rd:[{idx:di, data:{id:d.id,a:d.a,cx:d.cx,cy:d.cy,i:d.i,j:d.j}}], rt:[], added:null});
   }
 }
 
@@ -515,8 +599,13 @@ function undoE(){
       removeHexSilent(u.added.idx);
     } else if(u.added.type==="d"){
       removeDiaSilent(u.added.idx);
+    } else if(u.added.type==="t"){
+      eTris[u.added.idx]=null;
     }
   }
+  (u.rt||[]).forEach(function(t){
+    eTris[t.idx]=t.data;
+  });
   (u.rd||[]).forEach(function(d){
     eDias[d.idx]=d.data;
     diaCells(d.data).forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-1000-d.idx; });
@@ -559,21 +648,26 @@ function drawEditor(){
   ctx.strokeStyle="rgba(143,163,200,.15)"; ctx.lineWidth=1;
   for(var i=0;i<=eCols;i++){ ctx.beginPath(); ctx.moveTo(i*CELL_CM*px+.5,0); ctx.lineTo(i*CELL_CM*px+.5,cv.height); ctx.stroke(); }
   for(var j=0;j<=eRows;j++){ ctx.beginPath(); ctx.moveTo(0,j*CELL_CM*px+.5); ctx.lineTo(cv.width,j*CELL_CM*px+.5); ctx.stroke(); }
+  // квадратные блоки
   eBlocks.forEach(function(b){
     if(!b) return;
     var p=palById(b.id);
     var x=b.cx*CELL_CM*px, y=b.cy*CELL_CM*px, w=b.w*CELL_CM*px, h=b.h*CELL_CM*px;
-    if(p.kind==="tri"){
-      ctx.fillStyle=p.color;
-      drawTriPath(ctx,x,y,w,b.dir);
-      ctx.fill();
-      ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.stroke();
-    } else {
-      ctx.fillStyle=p.color; ctx.fillRect(x,y,w,h);
-      ctx.strokeStyle="rgba(13,19,33,.9)";
-      ctx.strokeRect(x+.5,y+.5,w-1,h-1);
-    }
+    ctx.fillStyle=p.color; ctx.fillRect(x,y,w,h);
+    ctx.strokeStyle="rgba(13,19,33,.9)";
+    ctx.strokeRect(x+.5,y+.5,w-1,h-1);
   });
+  // треугольники (точная геометрия)
+  eTris.forEach(function(t){
+    if(!t) return;
+    var p=palById(t.id);
+    var x=t.cx*CELL_CM*px, y=t.cy*CELL_CM*px, s=t.w*CELL_CM*px;
+    ctx.fillStyle=p.color;
+    drawTriPath(ctx,x,y,s,t.dir);
+    ctx.fill();
+    ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.stroke();
+  });
+  // соты
   var hp=palById("hex");
   eHexes.forEach(function(h){
     if(!h) return;
@@ -590,6 +684,7 @@ function drawEditor(){
     ctx.fillStyle=hp.color; ctx.fill();
     ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.stroke();
   });
+  // ромбы
   eDias.forEach(function(d){
     if(!d) return;
     var p=palById(d.id);
@@ -610,6 +705,8 @@ function editorCalc(){
   if(!eMap){ initEditor(); }
   var counts={};
   eBlocks.forEach(function(b){ if(!b) return; counts[b.id]=(counts[b.id]||0)+1; });
+  var triCounts={};
+  eTris.forEach(function(t){ if(t) triCounts[t.id]=(triCounts[t.id]||0)+1; });
   var hexCount=0;
   eHexes.forEach(function(h){ if(h) hexCount++; });
   var diaCounts={};
@@ -623,10 +720,14 @@ function editorCalc(){
   pal.forEach(function(p){
     if(p.kind==="hex") return;
     var c=counts[p.id];
+    if(p.kind==="tri")  c=triCounts[p.id];
     if(p.kind==="diam") c=diaCounts[p.id];
     if(!c) return;
     any=true;
-    var area = p.kind==="diam" ? (p.a*p.a/10000) : (p.w*CELL_CM/100)*(p.h*CELL_CM/100);
+    var area;
+    if(p.kind==="diam") area=p.a*p.a/10000;
+    else if(p.kind==="tri") area=(p.w*CELL_CM/100)*(p.w*CELL_CM/100)/2;
+    else area=(p.w*CELL_CM/100)*(p.h*CELL_CM/100);
     placedArea+=c*area;
     var buyTxt=fmt(c)+" шт";
     if(p.pack>1) buyTxt+=" ("+Math.ceil(c/p.pack)+" уп. по "+p.pack+")";
@@ -666,6 +767,17 @@ function ePointCM(e){
 eCv.addEventListener("pointerdown", function(e){
   if(e.button===2){
     e.preventDefault();
+    var pt=ePointCM(e);
+    // треугольники удаляются по точному попаданию в контур
+    for(var i=eTris.length-1;i>=0;i--){
+      var t=eTris[i];
+      if(t && pointInPoly(pt.x,pt.y,triPoly(t))){
+        eTris[i]=null;
+        eUndo.push({rb:[], rh:[], rd:[], rt:[{idx:i, data:{id:t.id,cx:t.cx,cy:t.cy,w:t.w,dir:t.dir}}], added:null});
+        drawEditor();
+        return;
+      }
+    }
     var rc=eCell(e);
     if(rc){ removeAt(rc.x,rc.y); drawEditor(); }
     return;
@@ -673,7 +785,7 @@ eCv.addEventListener("pointerdown", function(e){
   eDown=true;
   var tool=palById(eTool);
   if(tool.kind==="hex"){ var p=ePointCM(e); tryPlaceHex(p.x,p.y); return; }
-  if(tool.kind==="diam"){ var pt=ePointCM(e); tryPlaceDia(tool.a, pt.x, pt.y); return; }
+  if(tool.kind==="diam"){ var pt2=ePointCM(e); tryPlaceDia(tool.a, pt2.x, pt2.y); return; }
   var c=eCell(e); if(c) paint(c.x,c.y);
 });
 window.addEventListener("pointerup", function(){ eDown=false; });
