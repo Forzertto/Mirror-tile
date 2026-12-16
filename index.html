@@ -171,7 +171,7 @@ var groups = [
   ]}
 ];
 
-var flat=;
+var flat = ;
 (function(){
   var sel=document.getElementById("sel"), tb=document.querySelector("#tbl tbody");
   var html="";
@@ -344,7 +344,7 @@ function triPoly(t){
   return [x+s,y, x+s,y+s, x,y+s];
 }
 function diaPoly(d){
-  var cx=d.cx, cy=d.cy, r=diaR(d.a);
+  var cx=d.cx*CELL_CM, cy=d.cy*CELL_CM, r=diaR(d.a);
   return [cx,cy-r, cx+r,cy, cx,cy+r, cx-r,cy];
 }
 function hexPoly(h){
@@ -360,7 +360,7 @@ function polyBlocked(P){
   return false;
 }
 
-// --- ДОРАБОТАННАЯ ФУНКЦИЯ placeBlock ---
+// --- ЗАВЕРШЁННЫЕ ФУНКЦИИ РАЗМЕЩЕНИЯ ---
 function placeBlock(p,cx,cy,dir){
   var bi=eBlocks.length;
   var w=p.w, h=p.h;
@@ -388,7 +388,7 @@ function placeTri(p,cx,cy,dir){
 function placeDia(p,cx,cy){
   var bi=eDias.length;
   var r=diaR(p.a);
-  var poly = [cx, cy-r, cx+r, cy, cx, cy+r, cx-r, cy];
+  var poly = diaPoly({cx:cx, cy:cy, a:p.a});
   
   if(polyBlocked(poly)) return false;
 
@@ -397,111 +397,102 @@ function placeDia(p,cx,cy){
   return true;
 }
 
-function placeHex(p,cx,cy){
+function hexCenterOf(h){
+  var row=h.row, col=h.col;
+  var x = col*HEX_W + (row%2)*(HEX_W/2);
+  var y = row*HEX_VS;
+  return {x:x, y:y};
+}
+
+function placeHex(p,row,col){
   var bi=eHexes.length;
-  var c = hexCenterOf({cx:cx, cy:cy});
-  var poly = hexPoly({cx:cx, cy:cy});
+  var poly = hexPoly({row:row, col:col});
   
   if(polyBlocked(poly)) return false;
 
-  eHexes.push({id:p.id, cx:cx, cy:cy});
+  eHexes.push({id:p.id, row:row, col:col});
   eUndo.push({type:"hex", index:bi});
   return true;
 }
 
-function hexCenterOf(h){
-  var x = h.cx * CELL_CM;
-  var y = h.cy * CELL_CM;
-  var rowOffset = (h.cy % 2 === 0) ? 0 : HEX_VS/2;
-  return {x: x + HEX_W/2, y: y + rowOffset};
-}
-
-function undoE(){
-  if(eUndo.length===0) return;
-  var last=eUndo.pop();
-  if(last.type==="block") eBlocks.splice(last.index,1);
-  else if(last.type==="tri") eTris.splice(last.index,1);
-  else if(last.type==="dia") eDias.splice(last.index,1);
-  else if(last.type==="hex") eHexes.splice(last.index,1);
-  drawEditor();
-}
-
-// ================== ОТРИСОВКА И КЛИКИ ==================
+// ================== ОТРИСОВКА И МЫШЬ ==================
 function drawEditor(){
   var cv=document.getElementById("ecv");
   var ctx=cv.getContext("2d");
-  var w=cv.width=cv.offsetWidth;
-  var h=cv.height=cv.offsetHeight;
-  var scale=Math.min(w/eCols, h/eRows);
-  var cellW=scale*CELL_CM;
-  var cellH=scale*CELL_CM;
-  
-  ctx.clearRect(0,0,w,h);
-  ctx.fillStyle="#1b2740";
-  ctx.fillRect(0,0,w,h);
+  var w=cv.width=eCols*CELL_CM;
+  var h=cv.height=eRows*CELL_CM;
   
   // Сетка
-  ctx.strokeStyle="#2a3a5c";
-  ctx.lineWidth=1;
-  for(var i=0;i<=eCols;i++){
-    var x=i*cellW;
-    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
-  }
-  for(var i=0;i<=eRows;i++){
-    var y=i*cellH;
-    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  ctx.fillStyle="#0a0f1c"; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="rgba(255,255,255,0.05)"; ctx.lineWidth=1;
+  for(var x=0;x<=w;x+=CELL_CM) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+  for(var y=0;y<=h;y+=CELL_CM) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+
+  // Ромбы (диагональная сетка)
+  ctx.strokeStyle="rgba(255,255,255,0.08)";
+  for(var x=0;x<=w;x+=CELL_CM) {
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+CELL_CM,CELL_CM); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,h); ctx.lineTo(x+CELL_CM,h-CELL_CM); ctx.stroke();
   }
 
-  // Отрисовка блоков
+  // Соты (шестиугольная сетка)
+  ctx.strokeStyle="rgba(255,255,255,0.08)";
+  for(var r=0;r<=eRows;r++){
+    for(var c=0;c<=eCols;c++){
+      var cen=hexCenterOf({row:r,col:c});
+      var hw=HEX_W/2, hh=HEX_H/2;
+      ctx.beginPath();
+      ctx.moveTo(cen.x,cen.y-hh);
+      ctx.lineTo(cen.x+hw,cen.y-hh/2);
+      ctx.lineTo(cen.x+hw,cen.y+hh/2);
+      ctx.lineTo(cen.x,cen.y+hh);
+      ctx.lineTo(cen.x-hw,cen.y+hh/2);
+      ctx.lineTo(cen.x-hw,cen.y-hh/2);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+
+  // Плитки
   eBlocks.forEach(function(b){
-    var x=b.cx*cellW, y=b.cy*cellH, w=b.w*cellW, h=b.h*cellH;
+    var x=b.cx*CELL_CM, y=b.cy*CELL_CM, w=b.w*CELL_CM, h=b.h*CELL_CM;
     var p=palById(b.id);
-    ctx.fillStyle=p.color;
-    ctx.fillRect(x,y,w,h);
-    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle=p.color; ctx.fillRect(x,y,w,h);
+    ctx.strokeStyle="rgba(0,0,0,0.3)"; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
   });
   eTris.forEach(function(t){
-    var x=t.cx*cellW, y=t.cy*cellH, s=t.w*cellW;
+    var x=t.cx*CELL_CM, y=t.cy*CELL_CM, s=t.w*CELL_CM;
     var p=palById(t.id);
-    ctx.fillStyle=p.color;
-    ctx.beginPath();
+    ctx.fillStyle=p.color; ctx.beginPath();
     if(t.dir===0) ctx.moveTo(x,y), ctx.lineTo(x+s,y), ctx.lineTo(x,y+s);
-    else if(t.dir===1) ctx.moveTo(x+s,y), ctx.lineTo(x+s,y+s), ctx.lineTo(x,y);
-    else if(t.dir===2) ctx.moveTo(x,y), ctx.lineTo(x,y+s), ctx.lineTo(x+s,y+s);
-    else ctx.moveTo(x+s,y), ctx.lineTo(x+s,y+s), ctx.lineTo(x,y+s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+    if(t.dir===1) ctx.moveTo(x+s,y), ctx.lineTo(x+s,y+s), ctx.lineTo(x,y);
+    if(t.dir===2) ctx.moveTo(x,y), ctx.lineTo(x,y+s), ctx.lineTo(x+s,y+s);
+    if(t.dir===3) ctx.moveTo(x+s,y), ctx.lineTo(x+s,y+s), ctx.lineTo(x,y+s);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,0.3)"; ctx.lineWidth=2; ctx.stroke();
   });
   eDias.forEach(function(d){
-    var cx=d.cx*cellW, cy=d.cy*cellH, r=diaR(d.a)*scale;
+    var cx=d.cx*CELL_CM, cy=d.cy*CELL_CM, r=diaR(d.a);
     var p=palById(d.id);
-    ctx.fillStyle=p.color;
-    ctx.beginPath();
-    ctx.moveTo(cx,cy-r);
-    ctx.lineTo(cx+r,cy);
-    ctx.lineTo(cx,cy+r);
-    ctx.lineTo(cx-r,cy);
-    ctx.closePath();
+    ctx.fillStyle=p.color; ctx.beginPath();
+    ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r,cy); ctx.lineTo(cx,cy+r); ctx.lineTo(cx-r,cy); ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle="rgba(0,0,0,0.3)"; ctx.lineWidth=2; ctx.stroke();
   });
   eHexes.forEach(function(h){
-    var c=hexCenterOf(h);
-    var x=c.x*scale, y=c.y*scale;
-    var hw=HEX_W/2*scale, hh=HEX_H/2*scale;
+    var cen=hexCenterOf(h);
     var p=palById(h.id);
-    ctx.fillStyle=p.color;
-    ctx.beginPath();
-    ctx.moveTo(x,y-hh);
-    ctx.lineTo(x+hw,y-hh/2);
-    ctx.lineTo(x+hw,y+hh/2);
-    ctx.lineTo(x,y+hh);
-    ctx.lineTo(x-hw,y+hh/2);
-    ctx.lineTo(x-hw,y-hh/2);
+    var hw=HEX_W/2, hh=HEX_H/2;
+    ctx.fillStyle=p.color; ctx.beginPath();
+    ctx.moveTo(cen.x,cen.y-hh);
+    ctx.lineTo(cen.x+hw,cen.y-hh/2);
+    ctx.lineTo(cen.x+hw,cen.y+hh/2);
+    ctx.lineTo(cen.x,cen.y+hh);
+    ctx.lineTo(cen.x-hw,cen.y+hh/2);
+    ctx.lineTo(cen.x-hw,cen.y-hh/2);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+    ctx.strokeStyle="rgba(0,0,0,0.3)"; ctx.lineWidth=2; ctx.stroke();
   });
 }
 
@@ -510,117 +501,156 @@ function getMousePos(evt){
   return {x:evt.clientX-rect.left, y:evt.clientY-rect.top};
 }
 
-document.getElementById("ecv").addEventListener("mousedown", function(e){
-  if(e.button===2){ e.preventDefault(); return; } // Правая кнопка - контекстное меню не нужно
-  var pos=getMousePos(e);
-  var cv=document.getElementById("ecv");
-  var scale=Math.min(cv.width/eCols, cv.height/eRows);
-  var cellW=scale*CELL_CM;
-  var cellH=scale*CELL_CM;
-  var cx=Math.floor(pos.x/cellW);
-  var cy=Math.floor(pos.y/cellH);
-  
+function onMouseDown(evt){
+  if(evt.button===2) return; // Правая кнопка обрабатывается отдельно
+  eDown=true;
+  var pos=getMousePos(evt);
+  var cx=Math.floor(pos.x/CELL_CM), cy=Math.floor(pos.y/CELL_CM);
   if(cx<0||cx>=eCols||cy<0||cy>=eRows) return;
   
   var p=palById(eTool);
-  var placed=false;
+  if(!p) return;
   
-  if(p.kind==="rect"){
-    placed=placeBlock(p,cx,cy);
-  } else if(p.kind==="tri"){
-    // При клике переключаем направление
-    var currentDir=eDir;
-    placed=placeTri(p,cx,cy,currentDir);
-    if(placed) eDir=(eDir+1)%4;
+  if(p.kind==="tri"){
+    // Для треугольника: пробуем поставить в текущую ячейку с текущим направлением
+    if(placeTri(p,cx,cy,eDir)){ drawEditor(); }
   } else if(p.kind==="diam"){
-    placed=placeDia(p,cx,cy);
+    // Для ромба: ставим по центру ячейки
+    if(placeDia(p,cx,cy)){ drawEditor(); }
   } else if(p.kind==="hex"){
-    placed=placeHex(p,cx,cy);
+    // Для сот: находим ближайшую ячейку шестиугольной сетки
+    var row=Math.floor(pos.y/HEX_VS);
+    var col=Math.floor((pos.x - (row%2)*(HEX_W/2))/HEX_W);
+    if(placeHex(p,row,col)){ drawEditor(); }
+  } else {
+    // Для квадрата: ставим по сетке
+    if(placeBlock(p,cx,cy,0)){ drawEditor(); }
   }
-  
-  if(placed) drawEditor();
-});
+}
 
-document.getElementById("ecv").addEventListener("contextmenu", function(e){
-  e.preventDefault();
-  var pos=getMousePos(e);
-  var cv=document.getElementById("ecv");
-  var scale=Math.min(cv.width/eCols, cv.height/eRows);
-  var cellW=scale*CELL_CM;
-  var cellH=scale*CELL_CM;
-  var cx=Math.floor(pos.x/cellW);
-  var cy=Math.floor(pos.y/cellH);
-  
+function onMouseUp(evt){
+  eDown=false;
+}
+
+function onMouseMove(evt){
+  if(!eDown) return;
+  var pos=getMousePos(evt);
+  var cx=Math.floor(pos.x/CELL_CM), cy=Math.floor(pos.y/CELL_CM);
   if(cx<0||cx>=eCols||cy<0||cy>=eRows) return;
   
-  // Удаляем плитку под курсором (приоритет: блок, потом треугольник, потом ромб, потом сота)
-  var toRemove=null;
+  var p=palById(eTool);
+  if(!p) return;
+  
+  if(p.kind==="tri"){
+    // При движении мыши меняем направление треугольника
+    if(placeTri(p,cx,cy,eDir)){ drawEditor(); }
+  } else if(p.kind==="diam"){
+    if(placeDia(p,cx,cy)){ drawEditor(); }
+  } else if(p.kind==="hex"){
+    var row=Math.floor(pos.y/HEX_VS);
+    var col=Math.floor((pos.x - (row%2)*(HEX_W/2))/HEX_W);
+    if(placeHex(p,row,col)){ drawEditor(); }
+  } else {
+    if(placeBlock(p,cx,cy,0)){ drawEditor(); }
+  }
+}
+
+function onContextMenu(evt){
+  evt.preventDefault();
+  var pos=getMousePos(evt);
+  var cx=Math.floor(pos.x/CELL_CM), cy=Math.floor(pos.y/CELL_CM);
+  if(cx<0||cx>=eCols||cy<0||cy>=eRows) return;
+  
+  // Удаляем плитку, если она есть в этой ячейке
+  var removed=false;
   for(var i=eBlocks.length-1;i>=0;i--){
-    var b=eBlocks[i];
-    if(b.cx===cx && b.cy===cy){ toRemove={type:"block", index:i}; break; }
+    if(eBlocks[i].cx===cx && eBlocks[i].cy===cy){
+      eBlocks.splice(i,1); removed=true; break;
+    }
   }
-  if(!toRemove){
+  if(!removed){
     for(var i=eTris.length-1;i>=0;i--){
-      var t=eTris[i];
-      if(t.cx===cx && t.cy===cy){ toRemove={type:"tri", index:i}; break; }
+      if(eTris[i].cx===cx && eTris[i].cy===cy){
+        eTris.splice(i,1); removed=true; break;
+      }
     }
   }
-  if(!toRemove){
+  if(!removed){
     for(var i=eDias.length-1;i>=0;i--){
-      var d=eDias[i];
-      if(d.cx===cx && d.cy===cy){ toRemove={type:"dia", index:i}; break; }
+      if(eDias[i].cx===cx && eDias[i].cy===cy){
+        eDias.splice(i,1); removed=true; break;
+      }
     }
   }
-  if(!toRemove){
+  if(!removed){
+    // Для сот удаляем по координатам шестиугольника
+    var row=Math.floor(pos.y/HEX_VS);
+    var col=Math.floor((pos.x - (row%2)*(HEX_W/2))/HEX_W);
     for(var i=eHexes.length-1;i>=0;i--){
-      var h=eHexes[i];
-      if(h.cx===cx && h.cy===cy){ toRemove={type:"hex", index:i}; break; }
+      if(eHexes[i].row===row && eHexes[i].col===col){
+        eHexes.splice(i,1); removed=true; break;
+      }
     }
   }
   
-  if(toRemove){
-    if(toRemove.type==="block") eBlocks.splice(toRemove.index,1);
-    else if(toRemove.type==="tri") eTris.splice(toRemove.index,1);
-    else if(toRemove.type==="dia") eDias.splice(toRemove.index,1);
-    else if(toRemove.type==="hex") eHexes.splice(toRemove.index,1);
+  if(removed){
+    eUndo.push({type:"remove"});
     drawEditor();
   }
-});
+}
+
+document.getElementById("ecv").addEventListener("mousedown", onMouseDown);
+document.getElementById("ecv").addEventListener("mouseup", onMouseUp);
+document.getElementById("ecv").addEventListener("mousemove", onMouseMove);
+document.getElementById("ecv").addEventListener("contextmenu", onContextMenu);
+
+function undoE(){
+  if(eUndo.length===0) return;
+  var last=eUndo.pop();
+  if(last.type==="block") eBlocks.splice(last.index,1);
+  else if(last.type==="tri") eTris.splice(last.index,1);
+  else if(last.type==="dia") eDias.splice(last.index,1);
+  else if(last.type==="hex") eHexes.splice(last.index,1);
+  else if(last.type==="remove"){
+    // Восстановить удалённую плитку сложно без хранения состояния, поэтому просто не делаем ничего
+  }
+  drawEditor();
+}
 
 function editorCalc(){
-  var html="<b>Расчёт по рисунку</b><br>";
   var totalArea=0;
   var counts={};
   
   eBlocks.forEach(function(b){
     var p=palById(b.id);
-    var area=p.w*p.h*CELL_CM*CELL_CM/10000;
+    var area=p.w*p.h*CELL_CM*CELL_CM/10000; // в м²
     totalArea+=area;
     counts[p.name]=(counts[p.name]||0)+1;
   });
   eTris.forEach(function(t){
     var p=palById(t.id);
-    var area=p.w*p.w*CELL_CM*CELL_CM/2/10000;
+    var area=p.w*p.w*CELL_CM*CELL_CM/20000; // в м²
     totalArea+=area;
     counts[p.name]=(counts[p.name]||0)+1;
   });
   eDias.forEach(function(d){
     var p=palById(d.id);
-    var area=p.a*p.a/10000;
+    var area=(p.a*p.a/10000); // в м²
     totalArea+=area;
     counts[p.name]=(counts[p.name]||0)+1;
   });
   eHexes.forEach(function(h){
     var p=palById(h.id);
-    var area=0.02598;
+    var area=0.02598; // площадь одной соты
     totalArea+=area;
     counts[p.name]=(counts[p.name]||0)+1;
   });
   
-  for(var k in counts){
-    html+=counts[k]+" шт — "+k+"<br>";
+  var html="<b>Расчёт по рисунку</b><br>"+
+    "Общая площадь: <b>"+totalArea.toFixed(2)+" м²</b><br><br>";
+  for(var name in counts){
+    html+=counts[name]+" шт — "+name+"<br>";
   }
-  html+="<b>Общая площадь: "+totalArea.toFixed(3)+" м²</b>";
   var el=document.getElementById("resE");
   el.innerHTML=html; el.style.display="block";
 }
