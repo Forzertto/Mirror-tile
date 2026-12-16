@@ -3,174 +3,244 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Зеркальная плитка — калькулятор</title>
+<title>Калькулятор плитки — Лемана ПРО стиль</title>
 <style>
   :root{
-    --bg:#0d1321; --panel:#141c2e; --field:#1b2740; --line:#2a3a5c;
-    --text:#e8eefc; --muted:#8fa3c8; --accent:#3b82f6;
+    --bg:#0d1321;
+    --panel:#141c2e;
+    --card:#1b2740;
+    --line:#2a3a5c;
+    --text:#e8eefc;
+    --muted:#8fa3c8;
+    --accent:#f59e0b;
+    --accent-hover:#d97706;
+    --input:#25324f;
+    --input-focus:#3b4e7a;
   }
-  *{box-sizing:border-box; font-family:Arial, sans-serif;}
-  body{margin:0; background:var(--bg); color:var(--text);}
-  .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
-  h1{font-size:22px; margin:0 0 6px;}
-  .sub{color:var(--muted); font-size:13px; margin-bottom:18px;}
-  table{width:100%; border-collapse:collapse; margin-bottom:20px;}
-  th,td{padding:9px; border-bottom:1px solid var(--line); font-size:14px; text-align:left;}
-  th{color:var(--muted); font-weight:normal;}
-  details.panel{padding:0;}
-  details.panel summary{padding:14px 18px; cursor:pointer; font-size:12px; letter-spacing:.5px; color:var(--muted); text-transform:uppercase; user-select:none; list-style:none;}
-  details.panel summary::-webkit-details-marker{display:none;}
-  details.panel summary::before{content:"+ ";}
-  details[open].panel summary::before{content:"− ";}
-  details.panel .inner{padding:0 18px 14px;}
-  .tabs{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
-  .tab{padding:8px 14px; border-radius:10px; background:var(--panel);
-       border:1px solid var(--line); color:var(--muted); cursor:pointer; font-size:13px;}
+  *{box-sizing:border-box; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;}
+  body{margin:0; background:var(--bg); color:var(--text); padding:16px;}
+  .wrap{max-width:1024px; margin:0 auto;}
+  h1{font-size:24px; margin:0 0 8px; letter-spacing:0.5px;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:24px;}
+
+  /* --- КАРТОЧКИ И БЛОКИ --- */
+  .card{background:var(--card); border-radius:16px; padding:20px; margin-bottom:20px; border:1px solid var(--line);}
+  .card-header{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+  .card-title{font-size:16px; font-weight:600; color:var(--text); letter-spacing:0.3px;}
+  .btn-reset{background:transparent; border:1px solid var(--line); color:var(--muted); padding:6px 12px; border-radius:8px; font-size:12px; cursor:pointer;}
+  .btn-reset:hover{color:var(--text); border-color:var(--text);}
+
+  /* --- ПАЛИТРА ЦВЕТОВ --- */
+  .color-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(40px, 1fr)); gap:8px; margin-bottom:12px;}
+  .color-swatch{width:40px; height:40px; border-radius:10px; cursor:pointer; border:2px solid transparent;}
+  .color-swatch.active{border-color:var(--text);}
+  .color-label{font-size:11px; color:var(--muted); margin-top:4px; text-align:center;}
+
+  /* --- ФОРМЫ И ПОЛЯ --- */
+  .row{display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:12px;}
+  .col{display:flex; flex-direction:column;}
+  label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;}
+  select,input{width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--input); color:var(--text); font-size:14px; outline:none;}
+  select:focus,input:focus{border-color:var(--input-focus); background:#1a233a;}
+  option{background:var(--panel); color:var(--text);}
+
+  /* --- ЧЕКБОКСЫ УСЛОВИЙ --- */
+  .check-row{display:flex; flex-wrap:wrap; gap:10px;}
+  .check-btn{background:var(--panel); border:1px solid var(--line); color:var(--muted); padding:8px 14px; border-radius:10px; font-size:13px; cursor:pointer;}
+  .check-btn.active{background:var(--accent); border-color:var(--accent); color:#fff;}
+
+  /* --- КНОПКИ ДЕЙСТВИЙ --- */
+  .actions{display:flex; gap:12px; margin-top:16px;}
+  .btn{padding:12px 20px; border-radius:12px; border:none; font-size:15px; font-weight:600; cursor:pointer; transition:0.2s;}
+  .btn-primary{background:var(--accent); color:#000;}
+  .btn-primary:hover{background:var(--accent-hover); color:#fff;}
+  .btn-secondary{background:var(--panel); color:var(--text); border:1px solid var(--line);}
+  .btn-secondary:hover{border-color:var(--text);}
+
+  /* --- ТАБ-МЕНЮ --- */
+  .tabs{display:flex; gap:8px; margin-bottom:16px;}
+  .tab{padding:8px 16px; border-radius:10px; background:var(--panel); border:1px solid var(--line); color:var(--muted); cursor:pointer; font-size:13px;}
   .tab.active{background:var(--accent); color:#fff; border-color:var(--accent);}
-  .panel{background:var(--panel); border-radius:14px; padding:18px; margin-bottom:16px;}
-  label{display:block; font-size:12px; letter-spacing:.5px; color:var(--muted); margin:12px 0 6px; text-transform:uppercase;}
-  input,select{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
-       background:var(--field); color:var(--text); font-size:16px; outline:none;}
-  input:focus,select:focus{border-color:var(--accent);}
-  select option{background:var(--field);}
-  .row{display:flex; gap:12px; flex-wrap:wrap;}
-  .row>div{flex:1; min-width:120px;}
-  .btn{width:100%; padding:14px; margin-top:16px; border:none; border-radius:12px;
-       background:var(--accent); color:#fff; font-size:16px; font-weight:bold; cursor:pointer;}
-  .btn:hover{filter:brightness(1.1);}
-  .mini{padding:8px 12px; margin:10px 8px 0 0; border-radius:10px; background:var(--field);
-       border:1px solid var(--line); color:var(--text); cursor:pointer; font-size:13px;}
-  .mini:hover{border-color:var(--accent);}
-  .mini-auto{background:#10b981; border-color:#10b981; color:#fff;}
-  .mini-auto:hover{filter:brightness(1.1);}
-  .palbox{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
-  .pbtn{padding:8px 12px; border-radius:10px; background:var(--field); border:1px solid var(--line);
-       color:var(--text); cursor:pointer; font-size:13px;}
-  .pbtn.active{border-color:var(--accent); background:var(--accent); color:#fff;}
-  .result{margin-top:14px; background:var(--field); border-radius:10px; padding:14px;
-       font-size:15px; line-height:1.6; display:none;}
-  .result b{font-size:18px;}
-  .note{color:var(--muted); font-size:12px; line-height:1.6; margin-top:10px;}
-  .foot{color:var(--muted); font-size:12px; text-align:center; margin-top:20px;}
-  #ecv{width:100%; border-radius:10px; background:#0a0f1c; display:none; cursor:crosshair; touch-action:none;}
-  .sw{display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:middle; margin-right:4px;}
+
+  /* --- РЕЖИМЫ --- */
+  .mode{display:none;}
+  .mode.active{display:block;}
+
+  /* --- ХОЛСТ --- */
+  #ecv{width:100%; border-radius:12px; background:#0a0f1c; display:none; cursor:crosshair; touch-action:none; border:1px solid var(--line);}
+  .canvas-wrapper{position:relative;}
+  .canvas-hint{font-size:12px; color:var(--muted); margin-top:8px;}
+
+  /* --- РЕЗУЛЬТАТ --- */
+  .result-box{background:var(--panel); border-radius:12px; padding:16px; margin-top:16px; display:none;}
+  .result-box.show{display:block;}
+  .result-table{width:100%; border-collapse:collapse; margin-top:12px;}
+  .result-table th,.result-table td{padding:8px; border-bottom:1px solid var(--line); text-align:left; font-size:13px;}
+  .result-table th{color:var(--muted); font-weight:normal;}
+  .result-table b{color:var(--text);}
+
+  /* --- СОВЕТ --- */
+  .tip{background:#1a233a; border-radius:10px; padding:10px; color:var(--muted); font-size:13px; margin-bottom:16px; border-left:4px solid var(--accent);}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Зеркальная плитка — калькулятор</h1>
-  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 5.2 (автоподбор по реальным схемам раскладки)</div>
+  <h1>Калькулятор плитки и подбор материалов</h1>
+  <div class="sub">Версия 5.4 — стиль Лемана ПРО + ручное рисование раскладки</div>
 
+  <!-- СОВЕТ -->
+  <div class="tip">
+    Совет: клей под светлую плитку берите белый — серый может проступать через тонкий слой и пятнить швы.
+  </div>
+
+  <!-- ТАБЫ -->
   <div class="tabs">
-    <div class="tab active" id="tabCalc" onclick="setMode('calc')">По площади</div>
-    <div class="tab" id="tabEdit" onclick="setMode('edit')">Редактор рисунка</div>
+    <div class="tab active" onclick="setMode('calc')">По площади</div>
+    <div class="tab" onclick="setMode('edit')">Редактор раскладки</div>
   </div>
 
-  <!-- ============ РЕЖИМ 1: ПО ПЛОЩАДИ ============ -->
-  <div id="modeCalc">
-    <details class="panel">
-      <summary>Штук на 1 м² — все размеры Лемана ПРО</summary>
-      <div class="inner">
-        <table id="tbl"><tbody></tbody></table>
-        <div class="note">Соты «Софья» — правильный шестиугольник со стороной 10 см: ширина 17,3 см, высота 20 см, площадь одной соты 0,026 м². Плитки Sensea и KONSENSA — одинаковые размеры, разные серии.</div>
+  <!-- РЕЖИМ 1: ПО ПЛОЩАДИ -->
+  <div id="modeCalc" class="mode active">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Плитка</span>
+        <button class="btn-reset" onclick="resetTile()">Сброс</button>
       </div>
-    </details>
+      <label>Тип плитки</label>
+      <select id="cType" onchange="updatePalette()">
+        <option value="ceramic">Керамическая</option>
+        <option value="mosaic">Мозаика</option>
+        <option value="mirror">Зеркальная</option>
+      </select>
 
-    <div class="panel">
-      <label>Товар</label>
-      <select id="sel"></select>
-
-      <div id="custom" style="display:none;">
-        <label>Форма плитки</label>
-        <select id="cForm">
-          <option value="rect">Прямоугольник</option>
-          <option value="tri">Треугольник (прямоугольный)</option>
-          <option value="hex">Шестиугольник (сторона)</option>
-        </select>
-        <div class="row">
-          <div><label>Сторона A, см</label><input id="cA" type="number" value="20" min="1"></div>
-          <div><label>Сторона B, см</label><input id="cB" type="number" value="20" min="1"></div>
-        </div>
-        <label>Штук в упаковке (1 — штучная)</label>
-        <input id="cPack" type="number" value="1" min="1">
-      </div>
-
-      <div class="row">
-        <div><label>Площадь, м²</label><input id="area" type="number" value="1" min="0.1" step="0.1"></div>
-        <div><label>Запас, %</label><input id="reserve" type="number" value="0" min="0" max="50" disabled></div>
-      </div>
-
-      <button class="btn" onclick="calc()">Рассчитать</button>
-      <div class="result" id="res"></div>
+      <label>Цвет</label>
+      <div class="color-grid" id="cPalette"></div>
+      <div class="color-label">Свой оттенок, если палитры мало</div>
     </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Условия укладки</span>
+      </div>
+      <div class="row">
+        <div class="col">
+          <label>Помещение</label>
+          <select id="cRoom">
+            <option value="dry">Сухое — гостиная</option>
+            <option value="wet">Влажное — ванная</option>
+            <option value="outdoor">Улица, фасад</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>Основание</label>
+          <select id="cBase">
+            <option value="concrete">Бетон, стяжка</option>
+            <option value="wood">Дерево, фанера</option>
+            <option value="old">Старая плитка</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>Размер плитки, мм</label>
+          <input type="number" id="cSizeW" value="600" min="10">
+        </div>
+        <div class="col">
+          <label>Толщина, мм</label>
+          <input type="number" id="cThick" value="9" min="1">
+        </div>
+        <div class="col">
+          <label>Ширина шва, мм</label>
+          <input type="number" id="cJoint" value="3" min="1">
+        </div>
+        <div class="col">
+          <label>Площадь, м²</label>
+          <input type="number" id="cArea" value="10" min="0.1">
+        </div>
+      </div>
+
+      <div class="check-row">
+        <button class="check-btn" onclick="toggleCheck(this)">Тёплый пол</button>
+        <button class="check-btn" onclick="toggleCheck(this)">Улица, фасад</button>
+        <button class="check-btn" onclick="toggleCheck(this)">Высокие нагрузки</button>
+        <button class="check-btn" onclick="toggleCheck(this)">Глянцевая плитка</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" onclick="calcArea()">Расчёт материалов</button>
+        <button class="btn btn-secondary" onclick="setMode('edit')">Перейти к раскладке</button>
+      </div>
+    </div>
+
+    <div class="result-box" id="resArea"></div>
   </div>
 
-  <!-- ============ РЕЖИМ 2: РЕДАКТОР РИСУНКА ============ -->
-  <div id="modeEditor" style="display:none;">
-    <div class="panel">
+  <!-- РЕЖИМ 2: РЕДАКТОР РАСКЛАДКИ -->
+  <div id="modeEdit" class="mode">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Параметры стены</span>
+      </div>
       <div class="row">
-        <div><label>Ширина, см</label><input id="eW" type="number" value="150" min="20" step="5" onchange="initEditor()"></div>
-        <div><label>Высота, см</label><input id="eH" type="number" value="80" min="20" step="5" onchange="initEditor()"></div>
+        <div class="col">
+          <label>Ширина, см</label>
+          <input id="eW" type="number" value="150" min="20" step="5" onchange="initEditor()">
+        </div>
+        <div class="col">
+          <label>Высота, см</label>
+          <input id="eH" type="number" value="80" min="20" step="5" onchange="initEditor()">
+        </div>
       </div>
 
       <label>Плитка для рисования</label>
-      <div id="pal" class="palbox"></div>
+      <div id="pal" class="color-grid"></div>
 
-      <label>Схема автоподбора</label>
-      <select id="ePat">
-        <option value="chess">Шахматка: квадрат ↔ угол</option>
-        <option value="herringbone">Ёлочка из углов</option>
-        <option value="diagonal">Диагональ (углы в одну сторону)</option>
-        <option value="basket">Плетёнка (большой–мелкий 2×2)</option>
-        <option value="brick">Кирпичная кладка</option>
-      </select>
+      <div class="actions" style="flex-wrap:wrap; gap:8px;">
+        <button class="btn btn-secondary" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
+        <button class="btn btn-secondary" onclick="undoE()">Отменить</button>
+        <button class="btn btn-secondary" onclick="initEditor()">Очистить</button>
+        <button class="btn btn-primary" onclick="editorCalc()">Посчитать плитки</button>
+      </div>
 
-      <button class="mini" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
-      <button class="mini" onclick="undoE()">Отменить</button>
-      <button class="mini" onclick="initEditor()">Очистить</button>
-      <button class="mini mini-auto" onclick="autoLayout()">Автоподбор рисунка</button>
-      <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
-
-      <div class="note" id="eHint"></div>
-      <div class="note">Левая кнопка мыши — рисовать, правая — стереть. Треугольник кладётся парой: один блок = 2 треугольника. Соты ставятся по своей шестиугольной сетке (ряды через 15 см, в шахматном порядке) — кликни рядом с нужным местом, сота встанет в ближайшую позицию. Плитки ставятся только целыми, без подрезки и швов.</div>
+      <div class="canvas-wrapper">
+        <canvas id="ecv"></canvas>
+        <div class="canvas-hint" id="eHint"></div>
+      </div>
     </div>
 
-    <div class="panel">
-      <div style="font-size:12px; letter-spacing:.5px; color:var(--muted); margin-bottom:10px;">РИСУНОК</div>
-      <canvas id="ecv"></canvas>
-      <div class="result" id="resE"></div>
-    </div>
+    <div class="result-box" id="resE"></div>
   </div>
-
-  <div class="foot">Зеркальная плитка · версия 5.2 · база Лемана ПРО</div>
 </div>
 
 <script>
-// ================== БАЗА ТОВАРОВ ==================
+// ================== БАЗА ТОВАРОВ И ПАЛИТРА ==================
+var colors = [
+  {name:"белый", hex:"#ffffff"},
+  {name:"бежевый", hex:"#f5e6d3"},
+  {name:"серый", hex:"#9ca3af"},
+  {name:"графит", hex:"#334155"},
+  {name:"чёрный", hex:"#0f172a"},
+  {name:"терракота", hex:"#f97316"},
+  {name:"зелёный", hex:"#10b981"},
+  {name:"синий", hex:"#3b82f6"}
+];
+
 var groups = [
   {g:"Квадраты", items:[
-    {name:"Mirox 3G Sensea квадрат 10×10 см", art:"82360908", unit:0.01,   pack:1},
-    {name:"Mirox 3G Sensea квадрат 15×15 см", art:"82360909", unit:0.0225, pack:1},
-    {name:"Mirox 3G Sensea квадрат 20×20 см", art:"82360912", unit:0.04,   pack:1},
-    {name:"Mirox 3G Sensea квадрат 30×30 см", art:"82360915", unit:0.09,   pack:1}
+    {name:"Квадрат 10×10", art:"82360908", unit:0.01, pack:1, color:"#3b82f6"},
+    {name:"Квадрат 15×15", art:"82360909", unit:0.0225, pack:1, color:"#06b6d4"},
+    {name:"Квадрат 20×20", art:"82360912", unit:0.04, pack:1, color:"#8b5cf6"},
+    {name:"Квадрат 30×30", art:"82360915", unit:0.09, pack:1, color:"#ec4899"}
   ]},
   {g:"Треугольники", items:[
-    {name:"Mirox 3G Sensea треугольник 15×15 см", art:"82360910", unit:0.01125, pack:1},
-    {name:"Mirox 3G Sensea треугольник 20×20 см", art:"82360911", unit:0.02,    pack:1},
-    {name:"Mirox 3G Sensea треугольник 30×30 см", art:"82360914", unit:0.045,   pack:1}
-  ]},
-  {g:"Прямоугольники", items:[
-    {name:"Прямоугольник 12×48 см с фацетом", art:"90739043", unit:0.0576, pack:30}
+    {name:"Треугольник 15×15", art:"82360910", unit:0.01125, pack:1, color:"#f59e0b"},
+    {name:"Треугольник 20×20", art:"82360911", unit:0.02, pack:1, color:"#f97316"},
+    {name:"Треугольник 30×30", art:"82360914", unit:0.045, pack:1, color:"#d97706"}
   ]},
   {g:"Соты", items:[
-    {name:"Плитка «Соты» зеркальная (графит/бронза)", art:"81929445", unit:0.02598, pack:6}
-  ]},
-  {g:"Другое", items:[
-    {name:"Свой вариант", art:"", custom:true}
+    {name:"Соты 17×20", art:"81929445", unit:0.02598, pack:6, color:"#e11d48"}
   ]}
 ];
 
-var flat=[];
+var flat=;
 (function(){
   var sel=document.getElementById("sel"), tb=document.querySelector("#tbl tbody");
   var html="";
@@ -179,96 +249,100 @@ var flat=[];
     gr.items.forEach(function(it){
       var k=flat.length; it.k=k; flat.push(it);
       html+='<option value="'+k+'">'+it.name+(it.art?' · арт. '+it.art:'')+'</option>';
-      if(!it.custom){
-        var per=Math.ceil(1/it.unit);
-        var packs=it.pack>1?Math.ceil(per/it.pack)+" уп":per+"";
-        tb.innerHTML+='<tr><td>'+it.name+' <span style="color:var(--muted)">(арт. '+it.art+')</span></td><td><b>'+per+' шт</b></td><td>'+packs+'</td></tr>';
-      }
     });
     html+='</optgroup>';
   });
-  sel.innerHTML=html;
 })();
 
 function fmt(n){ return Math.round(n).toLocaleString("ru-RU"); }
 
-document.getElementById("sel").addEventListener("change", function(){
-  var it=flat[+this.value];
-  document.getElementById("custom").style.display = it.custom ? "block":"none";
-});
+// ================== ПАЛИТРА ЦВЕТОВ (РЕЖИМ 1) ==================
+function updatePalette(){
+  var t=document.getElementById("cType").value;
+  var box=document.getElementById("cPalette");
+  box.innerHTML="";
+  colors.forEach(function(c){
+    var b=document.createElement("div");
+    b.className="color-swatch";
+    b.style.backgroundColor=c.hex;
+    b.title=c.name;
+    b.onclick=function(){
+      document.querySelectorAll(".color-swatch").forEach(el=>el.classList.remove("active"));
+      this.classList.add("active");
+    };
+    box.appendChild(b);
+  });
+  if(colors.length>0) colors.element.classList.add("active");
+}
+updatePalette();
+
+function toggleCheck(btn){
+  btn.classList.toggle("active");
+}
 
 // ================== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ==================
 function setMode(m){
-  document.getElementById("modeCalc").style.display   = m==="calc" ? "block" : "none";
-  document.getElementById("modeEditor").style.display = m==="edit" ? "block" : "none";
-  document.getElementById("tabCalc").classList.toggle("active", m==="calc");
-  document.getElementById("tabEdit").classList.toggle("active", m==="edit");
+  document.getElementById("modeCalc").classList.toggle("active", m==="calc");
+  document.getElementById("modeEdit").classList.toggle("active", m==="edit");
+  document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("active", el.getAttribute("onclick").includes(m)));
   if(m==="edit" && !eMap) initEditor();
 }
 
-// ================== РАСЧЁТ ПО ПЛОЩАДИ ==================
-function calc(){
-  var it=flat[+document.getElementById("sel").value];
-  var name, unit, pack;
-  if(it.custom){
-    var A=+document.getElementById("cA").value/100;
-    var B=+document.getElementById("cB").value/100;
-    var f=document.getElementById("cForm").value;
-    if(f==="rect") unit=A*B;
-    else if(f==="tri") unit=A*B/2;
-    else unit=(3*Math.sqrt(3)/2)*A*A;
-    if(!(unit>0)){ alert("Введите размеры"); return; }
-    pack=Math.max(1, +document.getElementById("cPack").value || 1);
-    name="Свой вариант";
-  } else { name=it.name; unit=it.unit; pack=it.pack; }
+// ================== РАСЧЁТ ПО ПЛОЩАДИ (РЕЖИМ 1) ==================
+function calcArea(){
+  var W=+document.getElementById("cSizeW").value;
+  var H=W; // для простоты считаем квадратную плитку
+  var areaOne=(W/1000)*(H/1000);
+  var totalArea=+document.getElementById("cArea").value;
+  var reserve=0.1; // 10% запас
+  var need=totalArea*(1+reserve);
+  var pcs=Math.ceil(need/areaOne);
+  var packs=Math.ceil(pcs/1); // для примера считаем по 1 шт
 
-  var area=+document.getElementById("area").value;
-  var res=+document.getElementById("reserve").value/100;
-  if(!(area>0)){ alert("Введите площадь"); return; }
-  var need=area*(1+res);
-  var pcs=Math.ceil(need/unit);
-  var packs=pack>1?Math.ceil(pcs/pack):pcs;
-  var perM2=Math.ceil(1/unit);
-  var perPack=pack>1? (unit*pack).toFixed(2)+" м²" : null;
-  var html="<b>"+name+"</b><br>"+
-    "На 1 м²: <b>"+perM2+" шт</b> — площадь одной штуки "+unit.toFixed(4)+" м²<br>"+
-    (perPack? "Упаковка: "+pack+" шт = "+perPack+"<br>" : "")+
-    "Площадь с запасом: "+need.toFixed(2)+" м²<br>"+
-    "Покупать: <b>"+fmt(pcs)+" шт</b>"+(pack>1?" = <b>"+packs+" уп.</b>":"");
-  var el=document.getElementById("res");
-  el.innerHTML=html; el.style.display="block";
+  var html="<b>Результат расчёта</b><br>"+
+    "Размер плитки: "+W+"×"+H+" мм<br>"+
+    "Площадь одной плитки: "+areaOne.toFixed(4)+" м²<br>"+
+    "Площадь с запасом 10%: "+need.toFixed(2)+" м²<br>"+
+    "Нужно купить: <b>"+fmt(pcs)+" шт</b>";
+  var el=document.getElementById("resArea");
+  el.innerHTML=html; el.classList.add("show");
 }
 
-// ================== РЕДАКТОР РИСУНКА ==================
+// ================== РЕДАКТОР РИСУНКА (РЕЖИМ 2) ==================
 var CELL_CM=5;
-// соты: сторона 10 см → ширина 17,32 см, высота 20 см, шаг рядов 15 см
 var HEX_W=17.32, HEX_H=20, HEX_VS=15;
 var pal=[
-  {id:"s10",  name:"Квадрат 10×10",      art:"82360908", w:2,h:2, kind:"rect", color:"#3b82f6"},
-  {id:"s15",  name:"Квадрат 15×15",      art:"82360909", w:3,h:3, kind:"rect", color:"#06b6d4"},
-  {id:"s20",  name:"Квадрат 20×20",      art:"82360912", w:4,h:4, kind:"rect", color:"#8b5cf6"},
-  {id:"s30",  name:"Квадрат 30×30",      art:"82360915", w:6,h:6, kind:"rect", color:"#ec4899"},
-  {id:"t15",  name:"Треугольники 15×15", art:"82360910", w:3,h:3, kind:"tri", color:"#f59e0b", n:2},
-  {id:"t20",  name:"Треугольники 20×20", art:"82360911", w:4,h:4, kind:"tri", color:"#f97316", n:2},
-  {id:"t30",  name:"Треугольники 30×30", art:"82360914", w:6,h:6, kind:"tri", color:"#d97706", n:2},
-  {id:"hex",  name:"Соты 17×20",         art:"81929445", w:0,h:0, kind:"hex",  color:"#e11d48", pack:6},
-  {id:"eraser",name:"Ластик",            art:"",         w:0,h:0, kind:"erase", color:"#475569"}
+  {id:"s10", name:"Квадрат 10×10", art:"82360908", w:2,h:2, kind:"rect", color:"#3b82f6"},
+  {id:"s15", name:"Квадрат 15×15", art:"82360909", w:3,h:3, kind:"rect", color:"#06b6d4"},
+  {id:"s20", name:"Квадрат 20×20", art:"82360912", w:4,h:4, kind:"rect", color:"#8b5cf6"},
+  {id:"s30", name:"Квадрат 30×30", art:"82360915", w:6,h:6, kind:"rect", color:"#ec4899"},
+  {id:"t15", name:"Треугольник 15×15", art:"82360910", w:3,h:3, kind:"tri", color:"#f59e0b", n:1},
+  {id:"t20", name:"Треугольник 20×20", art:"82360911", w:4,h:4, kind:"tri", color:"#f97316", n:1},
+  {id:"t30", name:"Треугольник 30×30", art:"82360914", w:6,h:6, kind:"tri", color:"#d97706", n:1},
+  {id:"hex", name:"Соты 17×20", art:"81929445", w:0,h:0, kind:"hex", color:"#e11d48", pack:6},
+  {id:"eraser", name:"Ластик", art:"", w:0,h:0, kind:"erase", color:"#475569"}
 ];
-var eCols=0, eRows=0, eMap=null, eBlocks=[], eHexes=[], eTool="s30", eDirUp=true, eUndo=[], eDown=false;
+var eCols=0, eRows=0, eMap=null, eBlocks=, eHexes=, eTool="s30", eDirUp=true, eUndo=, eDown=false;
 
 (function(){
   var box=document.getElementById("pal");
   pal.forEach(function(p){
-    var b=document.createElement("button");
-    b.className="pbtn"; b.id="pb_"+p.id;
-    b.innerHTML='<span class="sw" style="background:'+p.color+'"></span>'+p.name;
+    var b=document.createElement("div");
+    b.className="color-swatch";
+    b.style.backgroundColor=p.color;
+    b.title=p.name;
+    b.innerHTML='<div style="font-size:10px; line-height:1.1; color:#000; text-align:center; margin-top:2px;">'+p.name.split(" ")+'</div>';
     b.onclick=function(){ eTool=p.id; markPal(); };
     box.appendChild(b);
   });
   markPal();
 })();
 function markPal(){
-  pal.forEach(function(p){ document.getElementById("pb_"+p.id).classList.toggle("active", eTool===p.id); });
+  var box=document.getElementById("pal");
+  var swatches=box.querySelectorAll(".color-swatch");
+  swatches.forEach(function(s){ s.classList.remove("active"); });
+  var active=Array.from(swatches).find(s=>s.title.startsWith(pal.find(p=>p.id===eTool).name));
+  if(active) active.classList.add("active");
 }
 function toggleDir(){
   eDirUp=!eDirUp;
@@ -284,15 +358,14 @@ function initEditor(){
   if(!(W>0&&H>0)) return;
   eCols=Math.min(160,Math.ceil(W/CELL_CM));
   eRows=Math.min(160,Math.ceil(H/CELL_CM));
-  eMap=[]; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
-  eBlocks=[]; eHexes=[]; eUndo=[];
+  eMap=; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
+  eBlocks=; eHexes=; eUndo=;
   document.getElementById("eHint").textContent=
     "Сетка "+eCols+" × "+eRows+" ячеек по 5 см → закрывается "+(eCols*CELL_CM)+" × "+(eRows*CELL_CM)+" см";
-  document.getElementById("resE").style.display="none";
+  document.getElementById("resE").classList.remove("show");
   drawEditor();
 }
 
-// ---- прямоугольные блоки и треугольники ----
 function placeBlock(p,cx,cy,dir){
   var bi=eBlocks.length;
   eBlocks.push({id:p.id, cx:cx, cy:cy, w:p.w, h:p.h, dir:(dir===undefined?eDirUp:dir)});
@@ -300,7 +373,6 @@ function placeBlock(p,cx,cy,dir){
   return bi;
 }
 
-// ---- соты на своей сетке ----
 function hexCenterOf(h){
   var off=(h.r%2)?HEX_W/2:0;
   return {x:HEX_W/2 + h.c*HEX_W + off, y:HEX_H/2 + h.r*HEX_VS};
@@ -310,7 +382,7 @@ function hexCells(cx,cy){
   var x1=Math.min(eCols-1,Math.ceil((cx+HEX_W/2)/CELL_CM)-1);
   var y0=Math.max(0,Math.floor((cy-HEX_H/2)/CELL_CM));
   var y1=Math.min(eRows-1,Math.ceil((cy+HEX_H/2)/CELL_CM)-1);
-  var list=[];
+  var list=;
   for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++) list.push(y*eCols+x);
   return list;
 }
@@ -331,24 +403,23 @@ function tryPlaceHex(xcm,ycm){
   if(cx-HEX_W/2<-0.01 || cx+HEX_W/2>W+0.01 || cy-HEX_H/2<-0.01 || cy+HEX_H/2>H+0.01) return;
   for(var i=0;i<eHexes.length;i++){
     var h=eHexes[i];
-    if(h && h.r===r && h.c===c) return; // здесь уже стоит сота
+    if(h && h.r===r && h.c===c) return;
   }
   var cells=hexCells(cx,cy);
-  for(i=0;i<cells.length;i++) if(eMap[cells[i]]>=0) return; // мешает прямоугольная плитка
+  for(var i=0;i<cells.length;i++) if(eMap[cells[i]]>=0) return;
   var hi2=eHexes.length; eHexes.push({r:r, c:c});
   cells.forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-2-hi2; });
-  eUndo.push({rb:[], rh:[], added:{type:"h", idx:hi2}});
+  eUndo.push({rb:, rh:, added:{type:"h", idx:hi2}});
   drawEditor();
 }
 
-// ---- рисование ----
 function paint(cx,cy){
   if(cx<0||cy<0||cx>=eCols||cy>=eRows) return;
   if(eTool==="hex"){ return; }
   var p=palById(eTool);
   if(p.kind==="erase"){ removeAt(cx,cy); drawEditor(); return; }
   if(cx+p.w>eCols||cy+p.h>eRows) return;
-  var rb=[], rh=[];
+  var rb=, rh=;
   for(var y=cy;y<cy+p.h;y++)for(var x=cx;x<cx+p.w;x++){
     var v=eMap[y*eCols+x];
     if(v>=0 && !rb.some(function(r){return r.idx===v;})){
@@ -379,11 +450,11 @@ function removeAt(cx,cy){
     var b=eBlocks[v];
     for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
     eBlocks[v]=null;
-    eUndo.push({rb:[{idx:v, data:{id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir}}], rh:[], added:null});
+    eUndo.push({rb:[{idx:v, data:{id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir}}], rh:, added:null});
   } else if(v<=-2){
     var hi=-v-2, h=eHexes[hi];
     removeHexSilent(hi);
-    eUndo.push({rb:[], rh:[{idx:hi, data:{r:h.r, c:h.c}}], added:null});
+    eUndo.push({rb:, rh:[{idx:hi, data:{r:h.r, c:h.c}}], added:null});
   }
 }
 
@@ -400,142 +471,17 @@ function undoE(){
       removeHexSilent(u.added.idx);
     }
   }
-  (u.rh||[]).forEach(function(h){
+  (u.rh||).forEach(function(h){
     eHexes[h.idx]={r:h.data.r, c:h.data.c};
     var c=hexCenterOf(h.data);
     hexCells(c.x,c.y).forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-2-h.idx; });
   });
-  (u.rb||[]).forEach(function(b){
+  (u.rb||).forEach(function(b){
     eBlocks[b.idx]=b.data;
     var d=b.data;
     for(var y=d.cy;y<d.cy+d.h;y++)for(var x=d.cx;x<d.cx+d.w;x++) eMap[y*eCols+x]=b.idx;
   });
   drawEditor();
-}
-
-// ================== АВТОПОДБОР ПО РЕАЛЬНЫМ СХЕМАМ ==================
-var MOD=6; // модуль 30 см (6 ячеек по 5 см)
-
-// модуль квадрата: большой 30×30 или четыре 15×15
-function squareModule(mx,my){
-  if(Math.random()<0.5){ placeBlock(palById("s30"),mx,my); return 1; }
-  placeBlock(palById("s15"),mx,my); placeBlock(palById("s15"),mx+3,my);
-  placeBlock(palById("s15"),mx,my+3); placeBlock(palById("s15"),mx+3,my+3);
-  return 4;
-}
-// модуль «углов»: блок 30×30 (2 треугольника) или четыре 15×15
-function triModule(mx,my,dir){
-  if(Math.random()<0.5){ placeBlock(palById("t30"),mx,my,dir); return 2; }
-  placeBlock(palById("t15"),mx,my,dir); placeBlock(palById("t15"),mx+3,my,dir);
-  placeBlock(palById("t15"),mx,my+3,dir); placeBlock(palById("t15"),mx+3,my+3,dir);
-  return 8;
-}
-
-// 1. ШАХМАТКА: квадрат ↔ угол через клетку
-function patChess(){
-  var n=0;
-  for(var my=0; my+MOD<=eRows; my+=MOD)
-    for(var mx=0; mx+MOD<=eCols; mx+=MOD){
-      var even=(((mx/MOD)+(my/MOD))%2)===0;
-      var dir=Math.random()<0.5;
-      n += even ? squareModule(mx,my) : triModule(mx,my,dir);
-    }
-  return {name:"Шахматка: квадрат ↔ угол", n:n};
-}
-
-// 2. ЁЛОЧКА: углы с чередующейся диагональю — зигзаг по вертикали
-function patHerringbone(){
-  var n=0;
-  for(var my=0; my+MOD<=eRows; my+=MOD)
-    for(var mx=0; mx+MOD<=eCols; mx+=MOD){
-      var dir=(((mx/MOD)+(my/MOD))%2)===0;
-      n += triModule(mx,my,dir);
-    }
-  return {name:"Ёлочка из углов", n:n};
-}
-
-// 3. ДИАГОНАЛЬ: все углы в одну сторону (направление — с кнопки «Диагональ»)
-function patDiagonal(){
-  var n=0;
-  for(var my=0; my+MOD<=eRows; my+=MOD)
-    for(var mx=0; mx+MOD<=eCols; mx+=MOD)
-      n += triModule(mx,my,eDirUp);
-  return {name:"Диагональ (углы в одну сторону)", n:n};
-}
-
-// 4. ПЛЕТЁНКА: супермодуль 60×60 — большой квадрат и четыре мелких по кругу
-function patBasket(){
-  var SM=MOD*2, n=0;
-  for(var sy=0; sy+SM<=eRows; sy+=SM)
-    for(var sx=0; sx+SM<=eCols; sx+=SM){
-      placeBlock(palById("s30"),sx,sy); n++;                    // большой
-      placeBlock(palById("s15"),sx+MOD,sy);                     // 4 мелких справа
-      placeBlock(palById("s15"),sx+MOD+3,sy);
-      placeBlock(palById("s15"),sx+MOD,sy+3);
-      placeBlock(palById("s15"),sx+MOD+3,sy+3); n+=4;
-      placeBlock(palById("s15"),sx,sy+MOD);                     // 4 мелких снизу
-      placeBlock(palById("s15"),sx+3,sy+MOD);
-      placeBlock(palById("s15"),sx,sy+MOD+3);
-      placeBlock(palById("s15"),sx+3,sy+MOD+3); n+=4;
-      placeBlock(palById("s30"),sx+MOD,sy+MOD); n++;            // большой в углу
-    }
-  return {name:"Плетёнка (большой–мелкий 2×2)", n:n};
-}
-
-// 5. КИРПИЧНАЯ КЛАДКА: ряды квадратов 30×30, чётные ряды сдвинуты на 15 см
-function patBrick(){
-  var n=0;
-  for(var my=0; my+MOD<=eRows; my+=MOD){
-    var odd=((my/MOD)%2)===1;
-    if(!odd){
-      for(var mx=0; mx+MOD<=eCols; mx+=MOD){ placeBlock(palById("s30"),mx,my); n++; }
-    } else {
-      // сдвиг на 15 см: мелкий квадрат, ряд больших, мелкий в конце
-      placeBlock(palById("s15"),0,my); n++;
-      for(var mx2=MOD-3; mx2+MOD<=eCols; mx2+=MOD){ placeBlock(palById("s30"),mx2,my); n++; }
-      if((eCols-(MOD-3))%MOD===3 || eCols-(MOD-3+Math.floor((eCols-(MOD-3))/MOD)*MOD)===3){
-        placeBlock(palById("s15"),eCols-3,my); n++;
-      }
-    }
-  }
-  return {name:"Кирпичная кладка", n:n};
-}
-
-// добор остатков по краям случайными плитками
-function fillRemainders(){
-  function areaFree(cx,cy,w,h){
-    if(cx<0||cy<0||cx+w>eCols||cy+h>eRows) return false;
-    for(var y=cy;y<cy+h;y++)
-      for(var x=cx;x<cx+w;x++)
-        if(eMap[y*eCols+x]!==-1) return false;
-    return true;
-  }
-  var fillers=pal.filter(function(p){ return p.kind==="rect"||p.kind==="tri"; });
-  var attempts=eCols*eRows*3;
-  for(var a=0;a<attempts;a++){
-    var x=Math.floor(Math.random()*eCols);
-    var y=Math.floor(Math.random()*eRows);
-    var p=fillers[Math.floor(Math.random()*fillers.length)];
-    if(!areaFree(x,y,p.w,p.h)) continue;
-    placeBlock(p,x,y,Math.random()<0.5);
-  }
-}
-
-function autoLayout(){
-  initEditor(); // очистить холст
-  var pat=String(document.getElementById("ePat").value||"chess");
-  var r;
-  if(pat==="chess")            r=patChess();
-  else if(pat==="herringbone") r=patHerringbone();
-  else if(pat==="diagonal")    r=patDiagonal();
-  else if(pat==="basket")      r=patBasket();
-  else if(pat==="brick")       r=patBrick();
-  else r=patChess();
-  fillRemainders();
-  drawEditor();
-  editorCalc();
-  document.getElementById("eHint").textContent=
-    "Автоподбор по схеме «"+r.name+"». Модулей заполнено: "+r.n;
 }
 
 function drawEditor(){
@@ -549,25 +495,23 @@ function drawEditor(){
   ctx.strokeStyle="rgba(143,163,200,.15)"; ctx.lineWidth=1;
   for(var i=0;i<=eCols;i++){ ctx.beginPath(); ctx.moveTo(i*CELL_CM*px+.5,0); ctx.lineTo(i*CELL_CM*px+.5,cv.height); ctx.stroke(); }
   for(var j=0;j<=eRows;j++){ ctx.beginPath(); ctx.moveTo(0,j*CELL_CM*px+.5); ctx.lineTo(cv.width,j*CELL_CM*px+.5); ctx.stroke(); }
-  // прямоугольные блоки и треугольники
   eBlocks.forEach(function(b){
     if(!b) return;
     var p=palById(b.id);
     var x=b.cx*CELL_CM*px, y=b.cy*CELL_CM*px, w=b.w*CELL_CM*px, h=b.h*CELL_CM*px;
-    ctx.fillStyle=p.color; ctx.fillRect(x,y,w,h);
     if(p.kind==="tri"){
-      ctx.fillStyle="rgba(255,255,255,.35)"; ctx.beginPath();
+      ctx.fillStyle=p.color;
+      ctx.beginPath();
       if(b.dir){ ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x,y+h); }
-      else    { ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h); }
+      else     { ctx.moveTo(x,y+h); ctx.lineTo(x+w,y+h); ctx.lineTo(x,y); }
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.beginPath();
-      if(b.dir){ ctx.moveTo(x,y+h); ctx.lineTo(x+w,y); } else { ctx.moveTo(x,y); ctx.lineTo(x+w,y+h); }
-      ctx.stroke();
+      ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.stroke();
+    } else {
+      ctx.fillStyle=p.color; ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle="rgba(13,19,33,.9)";
+      ctx.strokeRect(x+.5,y+.5,w-1,h-1);
     }
-    ctx.strokeStyle="rgba(13,19,33,.9)";
-    ctx.strokeRect(x+.5,y+.5,w-1,h-1);
   });
-  // соты
   var hp=palById("hex");
   eHexes.forEach(function(h){
     if(!h) return;
@@ -586,7 +530,6 @@ function drawEditor(){
   });
 }
 
-// ---- подсчёт по рисунку ----
 function editorCalc(){
   if(!eMap){ initEditor(); }
   var counts={};
@@ -595,14 +538,13 @@ function editorCalc(){
   eHexes.forEach(function(h){ if(h) hexCount++; });
   var wallW=+document.getElementById("eW").value, wallH=+document.getElementById("eH").value;
   var wallArea=wallW*wallH/10000;
-  var placedArea=0, any=false;
+  var placedArea=0;
 
-  var html="<b>Итог по рисунку</b><table style='margin-top:8px'>";
+  var html="<b>Итог по рисунку</b><table class='result-table'>";
   html+="<tr><th>Плитка</th><th>На рисунке</th><th>Покупать</th></tr>";
   pal.forEach(function(p){
     if(p.kind==="erase") return;
     var c=counts[p.id]; if(!c) return;
-    any=true;
     var nn=p.n||1;
     var pieces=c*nn;
     var buy=pieces;
@@ -614,18 +556,16 @@ function editorCalc(){
       "<td><b>"+fmt(pieces)+" шт</b>"+(nn>1?" ("+c+" блоков)":"")+"</td><td><b>"+buyTxt+"</b></td></tr>";
   });
   if(hexCount>0){
-    any=true;
     placedArea+=hexCount*0.02598;
     html+="<tr><td>Соты 17×20 <span style='color:var(--muted)'>(арт. 81929445)</span></td>"+
       "<td><b>"+hexCount+" шт</b></td><td><b>"+hexCount+" шт ("+Math.ceil(hexCount/6)+" уп. по 6)</b></td></tr>";
   }
   html+="</table>";
-  if(!any) html+="<div class='note'>Рисунок пустой — поставь хотя бы одну плитку.</div>";
-  else html+="Плитками закрыто: "+placedArea.toFixed(2)+" м² из "+wallArea.toFixed(2)+" м² стены"+
+  html+="Плитками закрыто: "+placedArea.toFixed(2)+" м² из "+wallArea.toFixed(2)+" м² стены"+
     (placedArea<wallArea?" — осталось пустым "+(wallArea-placedArea).toFixed(2)+" м²":"");
 
   var el=document.getElementById("resE");
-  el.innerHTML=html; el.style.display="block";
+  el.innerHTML=html; el.classList.add("show");
 }
 
 // ---- мышь и касания ----
