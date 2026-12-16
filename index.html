@@ -8,8 +8,8 @@
   :root{
     --bg:#0b1220; --panel:#141c2e; --field:#1b2740; --line:#2a3a5c;
     --text:#e8eefc; --muted:#8fa3c8;
-    --lm-yellow:#ffd500; --lm-yellow-dark:#e6b800;
-    --accent:#ffd500; --accent-text:#1a1a00;
+    --lm-yellow:#e5ac00; --lm-yellow-dark:#cc9900;
+    --red:#dc2626; --red-dark:#b91c1c;
   }
   *{box-sizing:border-box; font-family:Arial, sans-serif;}
   body{margin:0; background:var(--bg); color:var(--text);}
@@ -22,7 +22,6 @@
   .topbar .tag{font-size:12px; color:#333; margin-top:2px;}
 
   .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
-  .sub{color:var(--muted); font-size:13px; margin-bottom:18px;}
   table{width:100%; border-collapse:collapse; margin-bottom:20px;}
   th,td{padding:9px; border-bottom:1px solid var(--line); font-size:14px; text-align:left;}
   th{color:var(--muted); font-weight:normal;}
@@ -50,6 +49,8 @@
   .mini{padding:8px 12px; margin:10px 8px 0 0; border-radius:10px; background:var(--field);
        border:1px solid var(--line); color:var(--text); cursor:pointer; font-size:13px;}
   .mini:hover{border-color:var(--lm-yellow);}
+  .mini-red{background:var(--red); border-color:var(--red); color:#fff; font-weight:bold;}
+  .mini-red:hover{background:var(--red-dark); border-color:var(--red-dark);}
   .palbox{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
   .pbtn{padding:8px 12px; border-radius:10px; background:var(--field); border:1px solid var(--line);
        color:var(--text); cursor:pointer; font-size:13px;}
@@ -75,8 +76,6 @@
 </div>
 
 <div class="wrap">
-  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 5.4 (та же логика, стиль Лемана ПРО)</div>
-
   <div class="tabs">
     <div class="tab active" id="tabCalc" onclick="setMode('calc')">По площади</div>
     <div class="tab" id="tabEdit" onclick="setMode('edit')">Редактор рисунка</div>
@@ -132,13 +131,14 @@
       <label>Плитка для рисования</label>
       <div id="pal" class="palbox"></div>
 
-      <button class="mini" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
+      <!-- Кнопка «Диагональ» — красная, переключает 4 направления -->
+      <button class="mini mini-red" id="eDir" onclick="toggleDir()">Диагональ: ↖</button>
       <button class="mini" onclick="undoE()">Отменить</button>
-      <button class="mini" onclick="initEditor()">Очистить</button>
+      <button class="mini" onclick="clearEditor()">Очистить</button>
       <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
 
       <div class="note" id="eHint"></div>
-      <div class="note">Левая кнопка мыши — рисовать, правая — стереть. Треугольник — одна плитка, направление диагонали задаётся кнопкой «Диагональ». Соты ставятся по своей шестиугольной сетке (ряды через 15 см, в шахматном порядке) — кликни рядом с нужным местом, сота встанет в ближайшую позицию. Плитки ставятся только целыми, без подрезки и швов.</div>
+      <div class="note">Левая кнопка мыши — рисовать, правая — убрать плитку (клик по любой её части). Треугольник — одна плитка; его направление задаётся красной кнопкой «Диагональ»: ↖ ↗ ↙ ↘ (каждое нажатие поворачивает на 90°). Соты ставятся по своей шестиугольной сетке (ряды через 15 см, в шахматном порядке) — кликни рядом с нужным местом, сота встанет в ближайшую позицию. Плитки ставятся только целыми, без подрезки и швов.</div>
     </div>
 
     <div class="panel">
@@ -148,7 +148,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 5.4 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 5.5 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -257,10 +257,11 @@ var pal=[
   {id:"t15",  name:"Треугольник 15×15",  art:"82360910", w:3,h:3, kind:"tri", color:"#f59e0b", n:1},
   {id:"t20",  name:"Треугольник 20×20",  art:"82360911", w:4,h:4, kind:"tri", color:"#f97316", n:1},
   {id:"t30",  name:"Треугольник 30×30",  art:"82360914", w:6,h:6, kind:"tri", color:"#d97706", n:1},
-  {id:"hex",  name:"Соты 17×20",         art:"81929445", w:0,h:0, kind:"hex",  color:"#e11d48", pack:6},
-  {id:"eraser",name:"Ластик",            art:"",         w:0,h:0, kind:"erase", color:"#475569"}
+  {id:"hex",  name:"Соты 17×20",         art:"81929445", w:0,h:0, kind:"hex",  color:"#e11d48", pack:6}
 ];
-var eCols=0, eRows=0, eMap=null, eBlocks=[], eHexes=[], eTool="s30", eDirUp=true, eUndo=[], eDown=false;
+var eCols=0, eRows=0, eMap=null, eBlocks=[], eHexes=[], eTool="s30", eDir=0, eUndo=[], eDown=false;
+// направления треугольника: 0=↖ 1=↗ 2=↙ 3=↘ (прямой угол в соответствующем углу квадрата)
+var DIR_ARROWS=["↖","↗","↙","↘"];
 
 (function(){
   var box=document.getElementById("pal");
@@ -276,9 +277,10 @@ var eCols=0, eRows=0, eMap=null, eBlocks=[], eHexes=[], eTool="s30", eDirUp=true
 function markPal(){
   pal.forEach(function(p){ document.getElementById("pb_"+p.id).classList.toggle("active", eTool===p.id); });
 }
+// циклическое переключение 4 направлений треугольника
 function toggleDir(){
-  eDirUp=!eDirUp;
-  document.getElementById("eDir").textContent="Диагональ: "+(eDirUp?"↗":"↘");
+  eDir=(eDir+1)%4;
+  document.getElementById("eDir").textContent="Диагональ: "+DIR_ARROWS[eDir];
 }
 function palById(id){
   for(var i=0;i<pal.length;i++) if(pal[i].id===id) return pal[i];
@@ -298,10 +300,16 @@ function initEditor(){
   drawEditor();
 }
 
+// полная очистка рисунка
+function clearEditor(){
+  if(!confirm("Полностью очистить рисунок?")) return;
+  initEditor();
+}
+
 // ---- прямоугольные блоки и треугольники ----
 function placeBlock(p,cx,cy,dir){
   var bi=eBlocks.length;
-  eBlocks.push({id:p.id, cx:cx, cy:cy, w:p.w, h:p.h, dir:(dir===undefined?eDirUp:dir)});
+  eBlocks.push({id:p.id, cx:cx, cy:cy, w:p.w, h:p.h, dir:(dir===undefined?eDir:dir)});
   for(var y=cy;y<cy+p.h;y++)for(var x=cx;x<cx+p.w;x++) eMap[y*eCols+x]=bi;
   return bi;
 }
@@ -352,7 +360,6 @@ function paint(cx,cy){
   if(cx<0||cy<0||cx>=eCols||cy>=eRows) return;
   if(eTool==="hex"){ return; }
   var p=palById(eTool);
-  if(p.kind==="erase"){ removeAt(cx,cy); drawEditor(); return; }
   if(cx+p.w>eCols||cy+p.h>eRows) return;
   var rb=[], rh=[];
   for(var y=cy;y<cy+p.h;y++)for(var x=cx;x<cx+p.w;x++){
@@ -383,11 +390,13 @@ function removeAt(cx,cy){
   var v=eMap[idx];
   if(v>=0){
     var b=eBlocks[v];
+    if(!b){ eMap[idx]=-1; return; } // блок уже удалён — просто чистим ссылку
     for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
     eBlocks[v]=null;
     eUndo.push({rb:[{idx:v, data:{id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir}}], rh:[], added:null});
   } else if(v<=-2){
     var hi=-v-2, h=eHexes[hi];
+    if(!h){ eMap[idx]=-1; return; }
     removeHexSilent(hi);
     eUndo.push({rb:[], rh:[{idx:hi, data:{r:h.r, c:h.c}}], added:null});
   }
@@ -419,6 +428,21 @@ function undoE(){
   drawEditor();
 }
 
+// отрисовка треугольника в одной из 4 ориентаций
+function drawTriPath(ctx,x,y,s,dir){
+  ctx.beginPath();
+  if(dir===0){      // ↖ прямой угол в левом верхнем
+    ctx.moveTo(x,y); ctx.lineTo(x+s,y); ctx.lineTo(x,y+s);
+  } else if(dir===1){ // ↗ прямой угол в правом верхнем
+    ctx.moveTo(x+s,y); ctx.lineTo(x+s,y+s); ctx.lineTo(x,y);
+  } else if(dir===2){ // ↙ прямой угол в левом нижнем
+    ctx.moveTo(x,y); ctx.lineTo(x,y+s); ctx.lineTo(x+s,y+s);
+  } else {          // ↘ прямой угол в правом нижнем
+    ctx.moveTo(x+s,y); ctx.lineTo(x+s,y+s); ctx.lineTo(x,y+s);
+  }
+  ctx.closePath();
+}
+
 function drawEditor(){
   var cv=document.getElementById("ecv");
   if(!eMap){ cv.style.display="none"; return; }
@@ -430,18 +454,15 @@ function drawEditor(){
   ctx.strokeStyle="rgba(143,163,200,.15)"; ctx.lineWidth=1;
   for(var i=0;i<=eCols;i++){ ctx.beginPath(); ctx.moveTo(i*CELL_CM*px+.5,0); ctx.lineTo(i*CELL_CM*px+.5,cv.height); ctx.stroke(); }
   for(var j=0;j<=eRows;j++){ ctx.beginPath(); ctx.moveTo(0,j*CELL_CM*px+.5); ctx.lineTo(cv.width,j*CELL_CM*px+.5); ctx.stroke(); }
-  // блоки: квадраты и однотонные треугольники
+  // блоки: квадраты и треугольники (4 ориентации)
   eBlocks.forEach(function(b){
     if(!b) return;
     var p=palById(b.id);
     var x=b.cx*CELL_CM*px, y=b.cy*CELL_CM*px, w=b.w*CELL_CM*px, h=b.h*CELL_CM*px;
     if(p.kind==="tri"){
-      // однотонный треугольник, диагональ — по dir (↗ или ↘)
       ctx.fillStyle=p.color;
-      ctx.beginPath();
-      if(b.dir){ ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x,y+h); }
-      else     { ctx.moveTo(x,y+h); ctx.lineTo(x+w,y+h); ctx.lineTo(x,y); }
-      ctx.closePath(); ctx.fill();
+      drawTriPath(ctx,x,y,w,b.dir);
+      ctx.fill();
       ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.stroke();
     } else {
       ctx.fillStyle=p.color; ctx.fillRect(x,y,w,h);
@@ -482,7 +503,6 @@ function editorCalc(){
   var html="<b>Итог по рисунку</b><table style='margin-top:8px'>";
   html+="<tr><th>Плитка</th><th>На рисунке</th><th>Покупать</th></tr>";
   pal.forEach(function(p){
-    if(p.kind==="erase") return;
     var c=counts[p.id]; if(!c) return;
     any=true;
     var nn=p.n||1;
@@ -526,7 +546,12 @@ function ePointCM(e){
            y:(e.clientY-r.top)/r.height*(+document.getElementById("eH").value) };
 }
 eCv.addEventListener("pointerdown", function(e){
-  if(e.button===2) return;
+  if(e.button===2){
+    e.preventDefault();
+    var rc=eCell(e);
+    if(rc){ removeAt(rc.x,rc.y); drawEditor(); }
+    return;
+  }
   eDown=true;
   if(eTool==="hex"){ var p=ePointCM(e); tryPlaceHex(p.x,p.y); return; }
   var c=eCell(e); if(c) paint(c.x,c.y);
@@ -539,7 +564,6 @@ eCv.addEventListener("pointermove", function(e){
 });
 eCv.addEventListener("contextmenu", function(e){
   e.preventDefault();
-  var c=eCell(e); if(c){ removeAt(c.x,c.y); drawEditor(); }
 });
 </script>
 </body>
