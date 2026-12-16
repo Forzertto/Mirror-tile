@@ -132,7 +132,7 @@
       <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
 
       <div class="note" id="eHint"></div>
-      <div class="note">Левая кнопка мыши — рисовать, правая — убрать плитку (треугольник удаляется по попаданию в его контур). Треугольник при каждом клике кладётся со следующим направлением по кругу: ↖ → ↗ → ↙ → ↘; красная кнопка «Диагональ» сбрасывает цикл. Треугольник прилипает гипотенузой к граням ромба, квадрат — стороной к вершинам ромбов, граням сот и катетам треугольников, а приляпанные квадраты цепляются друг за друга. Клик по уже стоящей плитке заменяет её (кроме треугольников — они не заменяются и сами ничего не удаляют: при пересечении плитка просто не ставится). Плитки ставятся только целыми, без подрезки и швов.</div>
+      <div class="note">Левая кнопка мыши — рисовать, правая — убрать плитку (треугольник удаляется по попаданию в его контур). Треугольник при каждом клике кладётся со следующим направлением по кругу: ↖ → ↗ → ↙ → ↘; красная кнопка «Диагональ» сбрасывает цикл. Треугольник прилипает гипотенузой к граням ромба и катетом к граням квадратов (обычных и приляпанных); квадрат прилипает стороной к вершинам ромбов, граням сот и катетам треугольников, а приляпанные квадраты цепляются друг за друга. Клик по уже стоящей плитке заменяет её (кроме треугольников — они не заменяются и сами ничего не удаляют: при пересечении плитка просто не ставится). Плитки ставятся только целыми, без подрезки и швов.</div>
     </div>
 
     <div class="panel">
@@ -142,7 +142,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 5.7.4 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 5.7.5 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -542,10 +542,15 @@ function triFits(cand){
   return true;
 }
 
-// прилипание треугольника к граням ромбов: гипотенуза на ребро, снаружи
+// прилипание треугольника:
+//  - к граням ромбов — гипотенузой на ребро, снаружи;
+//  - к граням квадратов (сеточных и приляпанных) — катетом вплотную к грани, снаружи.
 function tryPlaceTriSnap(p,xcm,ycm){
   var s=p.w*CELL_CM;
   var best=null, bestDist=1e18;
+  var k, ci;
+
+  // --- ромбы: гипотенуза на ребро ---
   eDias.forEach(function(d){
     if(!d) return;
     var r=diaR(d.a), cx=d.cx, cy=d.cy;
@@ -571,12 +576,12 @@ function tryPlaceTriSnap(p,xcm,ycm){
       var tproj=ed.tp(xcm,ycm);
       var want=Math.max(0,Math.min(tmax, tproj-s/2));
       var cands=[want];
-      for(var k=0;k*s<=tmax+0.001;k++){ cands.push(k*s); cands.push(tmax-k*s); }
+      for(k=0;k*s<=tmax+0.001;k++){ cands.push(k*s); cands.push(tmax-k*s); }
       var seen={}, sorted=cands.map(function(t){ return Math.max(0,Math.min(tmax,t)); })
         .filter(function(t){ var key=t.toFixed(3); if(seen[key]) return false; seen[key]=true; return true; })
         .sort(function(a,b){ return Math.abs(a-want)-Math.abs(b-want); });
-      for(var i=0;i<sorted.length;i++){
-        var cell=ed.cell(sorted[i]);
+      for(ci=0;ci<sorted.length;ci++){
+        var cell=ed.cell(sorted[ci]);
         var cand={id:p.id, cx:cell.x/CELL_CM, cy:cell.y/CELL_CM, w:p.w, dir:ed.dir};
         if(triFits(cand)){
           if(dist<bestDist){ bestDist=dist; best=cand; }
@@ -585,6 +590,67 @@ function tryPlaceTriSnap(p,xcm,ycm){
       }
     });
   });
+
+  // --- квадраты: катет вплотную к грани ---
+  // собираем все квадраты: сеточные блоки и приляпанные
+  var rectsCm=[];
+  eBlocks.forEach(function(b){
+    if(b) rectsCm.push({x:b.cx*CELL_CM, y:b.cy*CELL_CM, w:b.w*CELL_CM, h:b.h*CELL_CM});
+  });
+  eRects.forEach(function(q){
+    if(q) rectsCm.push({x:q.x, y:q.y, w:q.w, h:q.h});
+  });
+  rectsCm.forEach(function(q){
+    var qx=q.x, qy=q.y, qw=q.w, qh=q.h;
+    var L=Math.min(qw,qh);
+    if(L < s-0.01) return; // вдоль грани столько не поместится
+    var tmax=L-s;
+    var edges=[
+      // верхняя грань: треугольник сверху, нижний катет на грани → dir 2 или 3
+      {dirs:[2,3], horiz:true,  line:qy,    out:'above', a1:qx, a2:qx+L},
+      // нижняя грань: треугольник снизу, верхний катет на грани → dir 0 или 1
+      {dirs:[0,1], horiz:true,  line:qy+qh, out:'below', a1:qx, a2:qx+L},
+      // левая грань: треугольник слева, правый катет на грани → dir 1 или 3
+      {dirs:[1,3], horiz:false, line:qx,    out:'left',  a1:qy, a2:qy+L},
+      // правая грань: треугольник справа, левый катет на грани → dir 0 или 2
+      {dirs:[0,2], horiz:false, line:qx+qw, out:'right', a1:qy, a2:qy+L}
+    ];
+    edges.forEach(function(ed){
+      var ex1,ey1,ex2,ey2;
+      if(ed.horiz){ ex1=ed.a1; ey1=ed.line; ex2=ed.a2; ey2=ed.line; }
+      else { ex1=ed.line; ey1=ed.a1; ex2=ed.line; ey2=ed.a2; }
+      var dist=segDist(xcm,ycm,ex1,ey1,ex2,ey2);
+      if(dist>s*1.6) return; // клик слишком далеко от этой грани
+      var tproj = ed.horiz ? xcm : ycm;
+      tproj=Math.max(ed.a1,Math.min(ed.a2, tproj));
+      var want=Math.max(0,Math.min(tmax, tproj-ed.a1-s/2));
+      var cands=[want];
+      for(k=0;k*s<=tmax+0.001;k++){ cands.push(k*s); cands.push(tmax-k*s); }
+      var seen={}, sorted=cands.map(function(t){ return Math.max(0,Math.min(tmax,t)); })
+        .filter(function(t){ var key=t.toFixed(3); if(seen[key]) return false; seen[key]=true; return true; })
+        .sort(function(a,b){ return Math.abs(a-want)-Math.abs(b-want); });
+      for(ci=0;ci<sorted.length;ci++){
+        var t=sorted[ci];
+        for(var di=0;di<ed.dirs.length;di++){
+          var dir=ed.dirs[di], x0, y0;
+          if(ed.horiz){
+            y0 = (ed.out==='above') ? ed.line - s : ed.line;
+            x0 = ed.a1 + t;
+          } else {
+            x0 = (ed.out==='left') ? ed.line - s : ed.line;
+            y0 = ed.a1 + t;
+          }
+          var cand={id:p.id, cx:x0/CELL_CM, cy:y0/CELL_CM, w:p.w, dir:dir};
+          if(triFits(cand)){
+            var tcx=x0+s/2, tcy=y0+s/2;
+            var dd=(tcx-xcm)*(tcx-xcm)+(tcy-ycm)*(tcy-ycm);
+            if(dd<bestDist){ bestDist=dd; best=cand; }
+          }
+        }
+      }
+    });
+  });
+
   if(!best) return false;
   var ti=eTris.length;
   eTris.push(best);
@@ -714,7 +780,7 @@ function paint(cx,cy,ev){
   var pt=ePointCM(ev);
   var i;
 
-  // ТРЕУГОЛЬНИК: сначала прилипание к ромбу, иначе — по сетке
+  // ТРЕУГОЛЬНИК: сначала прилипание к ромбу/квадрату, иначе — по сетке
   if(p.kind==="tri"){
     if(tryPlaceTriSnap(p, pt.x, pt.y)) return;
     if(cx+p.w>eCols||cy+p.h>eRows) return;
