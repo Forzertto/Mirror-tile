@@ -144,7 +144,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 5.7 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 5.7.1 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -502,32 +502,8 @@ function removeAt(cx,cy){
   }
 }
 
-// поворот уже поставленного треугольника по клику правой кнопкой
-function rotateTriAt(cx,cy){
-  var idx=cy*eCols+cx;
-  if(idx<0||idx>=eMap.length) return false;
-  var v=eMap[idx];
-  if(v>=0){
-    var b=eBlocks[v];
-    if(!b) return false;
-    var p=palById(b.id);
-    if(p && p.kind==="tri"){
-      b.dir=(b.dir+1)%4;
-      eUndo.push({rb:[], rh:[], rd:[], added:null,
-                  rot:{idx:v, dir:b.dir}});
-      drawEditor();
-      return true;
-    }
-  }
-  return false;
-}
-
 function undoE(){
   var u=eUndo.pop(); if(!u) return;
-  if(u.rot){
-    var b=eBlocks[u.rot.idx];
-    if(b){ b.dir=(b.dir+3)%4; } // обратный поворот
-  }
   if(u.added){
     if(u.added.type==="b"){
       var b2=eBlocks[u.added.idx];
@@ -691,11 +667,7 @@ eCv.addEventListener("pointerdown", function(e){
   if(e.button===2){
     e.preventDefault();
     var rc=eCell(e);
-    if(rc){
-      // сначала пробуем повернуть треугольник, если не вышло — удаляем
-      if(!rotateTriAt(rc.x,rc.y)){ removeAt(rc.x,rc.y); }
-      drawEditor();
-    }
+    if(rc){ removeAt(rc.x,rc.y); drawEditor(); }
     return;
   }
   eDown=true;
