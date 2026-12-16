@@ -38,6 +38,8 @@
   .btn{width:100%; padding:14px; margin-top:16px; border:none; border-radius:12px;
        background:var(--accent); color:#fff; font-size:16px; font-weight:bold; cursor:pointer;}
   .btn:hover{filter:brightness(1.1);}
+  .btn-sec{background:#475569;}
+  .btn-sec:hover{background:#64748b;}
   .mini{padding:8px 12px; margin:10px 8px 0 0; border-radius:10px; background:var(--field);
        border:1px solid var(--line); color:var(--text); cursor:pointer; font-size:13px;}
   .mini:hover{border-color:var(--accent);}
@@ -57,7 +59,7 @@
 <body>
 <div class="wrap">
   <h1>Зеркальная плитка — калькулятор</h1>
-  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 4.3</div>
+  <div class="sub">База Лемана ПРО + редактор рисунка с сотами. Версия 4.7 (автозаполнение хаотичным узором, без сот)</div>
 
   <div class="tabs">
     <div class="tab active" id="tabCalc" onclick="setMode('calc')">По площади</div>
@@ -95,7 +97,7 @@
 
       <div class="row">
         <div><label>Площадь, м²</label><input id="area" type="number" value="1" min="0.1" step="0.1"></div>
-        <div><label>Запас, %</label><input id="reserve" type="number" value="10" min="0" max="50"></div>
+        <div><label>Запас, %</label><input id="reserve" type="number" value="0" min="0" max="50" disabled></div>
       </div>
 
       <button class="btn" onclick="calc()">Рассчитать</button>
@@ -109,17 +111,18 @@
       <div class="row">
         <div><label>Ширина, см</label><input id="eW" type="number" value="150" min="20" step="5" onchange="initEditor()"></div>
         <div><label>Высота, см</label><input id="eH" type="number" value="80" min="20" step="5" onchange="initEditor()"></div>
-        <div><label>Запас, %</label><input id="eR" type="number" value="10" min="0" max="50"></div>
+        <div><label>Запас, %</label><input id="eR" type="number" value="0" min="0" max="50" disabled></div>
       </div>
 
       <label>Плитка для рисования</label>
       <div id="pal" class="palbox"></div>
 
-      <button class="mini" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
-      <button class="mini" onclick="undoE()">Отменить</button>
-      <button class="mini" onclick="initEditor()">Очистить</button>
-      <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
-
+      <div style="margin-top:12px;">
+        <button class="mini" id="eDir" onclick="toggleDir()">Диагональ: ↗</button>
+        <button class="mini" onclick="undoE()">Отменить</button>
+        <button class="mini" onclick="initEditor()">Очистить</button>
+        <button class="mini btn-sec" onclick="autoFill()">Автозаполнение (хаос, без сот)</button>
+      </div>
       <div class="note" id="eHint"></div>
       <div class="note">Левая кнопка мыши — рисовать, правая — стереть. Треугольник кладётся парой: один блок = 2 треугольника. Соты ставятся по своей шестиугольной сетке (ряды через 15 см, в шахматном порядке) — кликни рядом с нужным местом, сота встанет в ближайшую позицию. Плитки ставятся только целыми, без подрезки и швов.</div>
     </div>
@@ -131,7 +134,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 4.3 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 4.7 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -149,9 +152,7 @@ var groups = [
     {name:"Mirox 3G Sensea треугольник 30×30 см", art:"82360914", unit:0.045,   pack:1}
   ]},
   {g:"Прямоугольники", items:[
-    {name:"Mirox 3G Sensea прямоугольник 20×30 см", art:"82360913", unit:0.06,   pack:1},
-    {name:"Mirox 3G прямоугольник 40×10 см",        art:"NNLM40",   unit:0.04,   pack:1},
-    {name:"Прямоугольник 12×48 см с фацетом",       art:"90739043", unit:0.0576, pack:30}
+    {name:"Прямоугольник 12×48 см с фацетом", art:"90739043", unit:0.0576, pack:30}
   ]},
   {g:"Соты", items:[
     {name:"Плитка «Соты» зеркальная (графит/бронза)", art:"81929445", unit:0.02598, pack:6, hex:true}
@@ -161,7 +162,8 @@ var groups = [
   ]}
 ];
 
-var flat=[];
+// ИСПРАВЛЕНИЕ: инициализация flat как массива
+var flat = ;
 (function(){
   var sel=document.getElementById("sel"), tb=document.querySelector("#tbl tbody");
   var html="";
@@ -242,12 +244,10 @@ var pal=[
   {id:"t15",  name:"Треугольники 15×15", art:"82360910", w:3,h:3, kind:"tri", color:"#f59e0b", n:2},
   {id:"t20",  name:"Треугольники 20×20", art:"82360911", w:4,h:4, kind:"tri", color:"#f97316", n:2},
   {id:"t30",  name:"Треугольники 30×30", art:"82360914", w:6,h:6, kind:"tri", color:"#d97706", n:2},
-  {id:"r2030",name:"Прямоуг. 20×30",     art:"82360913", w:4,h:6, kind:"rect", color:"#10b981"},
-  {id:"r4010",name:"Полоса 40×10",       art:"NNLM40",   w:8,h:2, kind:"rect", color:"#14b8a6"},
   {id:"hex",  name:"Соты 17×20",         art:"81929445", w:0,h:0, kind:"hex",  color:"#e11d48", pack:6},
   {id:"eraser",name:"Ластик",            art:"",         w:0,h:0, kind:"erase", color:"#475569"}
 ];
-var eCols=0, eRows=0, eMap=null, eBlocks=[], eHexes=[], eTool="s30", eDirUp=true, eUndo=[], eDown=false;
+var eCols=0, eRows=0, eMap=null, eBlocks=, eHexes=, eTool="s30", eDirUp=true, eUndo=, eDown=false;
 
 (function(){
   var box=document.getElementById("pal");
@@ -277,8 +277,8 @@ function initEditor(){
   if(!(W>0&&H>0)) return;
   eCols=Math.min(160,Math.ceil(W/CELL_CM));
   eRows=Math.min(160,Math.ceil(H/CELL_CM));
-  eMap=[]; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
-  eBlocks=[]; eHexes=[]; eUndo=[];
+  eMap=; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
+  eBlocks=; eHexes=; eUndo=;
   document.getElementById("eHint").textContent=
     "Сетка "+eCols+" × "+eRows+" ячеек по 5 см → закрывается "+(eCols*CELL_CM)+" × "+(eRows*CELL_CM)+" см";
   document.getElementById("resE").style.display="none";
@@ -305,7 +305,7 @@ function hexCells(cx,cy){
   var x1=Math.min(eCols-1,Math.ceil((cx+HEX_W/2)/CELL_CM)-1);
   var y0=Math.max(0,Math.floor((cy-HEX_H/2)/CELL_CM));
   var y1=Math.min(eRows-1,Math.ceil((cy+HEX_H/2)/CELL_CM)-1);
-  var list=[];
+  var list=;
   for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++) list.push(y*eCols+x);
   return list;
 }
@@ -321,7 +321,7 @@ function paint(cx,cy){
   var p=palById(eTool);
   if(p.kind==="erase"){ removeAt(cx,cy); drawEditor(); return; }
   if(cx+p.w>eCols||cy+p.h>eRows) return;
-  var rb=[], rh=[];
+  var rb=, rh=;
   for(var y=cy;y<cy+p.h;y++)for(var x=cx;x<cx+p.w;x++){
     var v=eMap[y*eCols+x];
     if(v>=0 && !rb.some(function(r){return r.idx===v;})){
@@ -361,7 +361,7 @@ function tryPlaceHex(xcm,ycm){
   for(i=0;i<cells.length;i++) if(eMap[cells[i]]>=0) return; // мешает прямоугольная плитка
   var hi2=eHexes.length; eHexes.push({r:r, c:c});
   cells.forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-2-hi2; });
-  eUndo.push({rb:[], rh:[], added:{type:"h", idx:hi2}});
+  eUndo.push({rb:, rh:, added:{type:"h", idx:hi2}});
   drawEditor();
 }
 
@@ -373,11 +373,11 @@ function removeAt(cx,cy){
     var b=eBlocks[v];
     for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
     eBlocks[v]=null;
-    eUndo.push({rb:[{idx:v, data:{id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir}}], rh:[], added:null});
+    eUndo.push({rb:[{idx:v, data:{id:b.id,cx:b.cx,cy:b.cy,w:b.w,h:b.h,dir:b.dir}}], rh:, added:null});
   } else if(v<=-2){
     var hi=-v-2, h=eHexes[hi];
     removeHexSilent(hi);
-    eUndo.push({rb:[], rh:[{idx:hi, data:{r:h.r, c:h.c}}], added:null});
+    eUndo.push({rb:, rh:[{idx:hi, data:{r:h.r, c:h.c}}], added:null});
   }
 }
 
@@ -390,16 +390,16 @@ function undoE(){
         for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=-1;
         eBlocks[u.added.idx]=null;
       }
-    } else {
+    } else if(u.added.type==="h"){
       removeHexSilent(u.added.idx);
     }
   }
-  (u.rh||[]).forEach(function(h){
+  (u.rh||).forEach(function(h){
     eHexes[h.idx]={r:h.data.r, c:h.data.c};
     var c=hexCenterOf(h.data);
     hexCells(c.x,c.y).forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-2-h.idx; });
   });
-  (u.rb||[]).forEach(function(b){
+  (u.rb||).forEach(function(b){
     eBlocks[b.idx]=b.data;
     var d=b.data;
     for(var y=d.cy;y<d.cy+d.h;y++)for(var x=d.cx;x<d.cx+d.w;x++) eMap[y*eCols+x]=b.idx;
@@ -407,52 +407,25 @@ function undoE(){
   drawEditor();
 }
 
-function drawEditor(){
-  var cv=document.getElementById("ecv");
-  if(!eMap){ cv.style.display="none"; return; }
-  var W=+document.getElementById("eW").value, H=+document.getElementById("eH").value;
-  var px=Math.max(4,Math.floor(Math.min(880/W,460/H)));
-  cv.width=W*px; cv.height=H*px; cv.style.display="block";
-  var ctx=cv.getContext("2d");
-  ctx.fillStyle="#0a0f1c"; ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.strokeStyle="rgba(143,163,200,.15)"; ctx.lineWidth=1;
-  for(var i=0;i<=eCols;i++){ ctx.beginPath(); ctx.moveTo(i*CELL_CM*px+.5,0); ctx.lineTo(i*CELL_CM*px+.5,cv.height); ctx.stroke(); }
-  for(var j=0;j<=eRows;j++){ ctx.beginPath(); ctx.moveTo(0,j*CELL_CM*px+.5); ctx.lineTo(cv.width,j*CELL_CM*px+.5); ctx.stroke(); }
-  // прямоугольные блоки и треугольники
-  eBlocks.forEach(function(b){
-    if(!b) return;
-    var p=palById(b.id);
-    var x=b.cx*CELL_CM*px, y=b.cy*CELL_CM*px, w=b.w*CELL_CM*px, h=b.h*CELL_CM*px;
-    ctx.fillStyle=p.color; ctx.fillRect(x,y,w,h);
-    if(p.kind==="tri"){
-      ctx.fillStyle="rgba(255,255,255,.35)"; ctx.beginPath();
-      if(b.dir){ ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x,y+h); }
-      else    { ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+h); }
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.beginPath();
-      if(b.dir){ ctx.moveTo(x,y+h); ctx.lineTo(x+w,y); } else { ctx.moveTo(x,y); ctx.lineTo(x+w,y+h); }
-      ctx.stroke();
-    }
-    ctx.strokeStyle="rgba(13,19,33,.9)";
-    ctx.strokeRect(x+.5,y+.5,w-1,h-1);
-  });
-  // соты
-  var hp=palById("hex");
-  eHexes.forEach(function(h){
-    if(!h) return;
-    var c=hexCenterOf(h), cx=c.x*px, cy=c.y*px;
-    var hw=HEX_W/2*px, hh=HEX_H/2*px;
-    ctx.beginPath();
-    ctx.moveTo(cx,cy-hh);
-    ctx.lineTo(cx+hw,cy-hh/2);
-    ctx.lineTo(cx+hw,cy+hh/2);
-    ctx.lineTo(cx,cy+hh);
-    ctx.lineTo(cx-hw,cy+hh/2);
-    ctx.lineTo(cx-hw,cy-hh/2);
-    ctx.closePath();
-    ctx.fillStyle=hp.color; ctx.fill();
-    ctx.strokeStyle="rgba(13,19,33,.9)"; ctx.stroke();
-  });
+function autoFill(){
+  if(!eMap) initEditor();
+  // ИСПРАВЛЕНИЕ: исключаем соты (kind==="hex") и ластик (kind==="erase")
+  var fillers=pal.filter(function(p){ return p.kind!=="hex" && p.kind!=="erase"; });
+  if(fillers.length===0){ alert("Нет плиток для автозаполнения (соты исключены)"); return; }
+  var attempts=eCols*eRows*3;
+  var placed=0;
+  for(var a=0;a<attempts;a++){
+    var x=Math.floor(Math.random()*eCols);
+    var y=Math.floor(Math.random()*eRows);
+    var p=fillers[Math.floor(Math.random()*fillers.length)];
+    if(x+p.w>eCols || y+p.h>eRows) continue;
+    if(!canPlace(x,y,p.w,p.h)) continue;
+    placeBlock(p,x,y);
+    placed++;
+  }
+  eUndo.push({rb:, rh:, added:{type:"auto", count:placed}});
+  drawEditor();
+  document.getElementById("eHint").textContent="Автозаполнение завершено: размещено "+placed+" блоков.";
 }
 
 function editorCalc(){
@@ -529,6 +502,44 @@ eCv.addEventListener("contextmenu", function(e){
   e.preventDefault();
   var c=eCell(e); if(c){ removeAt(c.x,c.y); drawEditor(); }
 });
+
+function drawEditor(){
+  if(!eCv) return;
+  var ctx=eCv.getContext("2d");
+  var W=+document.getElementById("eW").value, H=+document.getElementById("eH").value;
+  var cw=eCv.width=eCv.clientWidth;
+  var ch=eCv.height=eCv.clientHeight;
+  var px=cw/eCols, py=ch/eRows;
+  ctx.fillStyle="#0a0f1c"; ctx.fillRect(0,0,cw,ch);
+  ctx.strokeStyle="#2a3a5c"; ctx.lineWidth=1;
+  for(var x=0;x<=eCols;x++) ctx.beginPath(),ctx.moveTo(x*px,0),ctx.lineTo(x*px,ch),ctx.stroke();
+  for(var y=0;y<=eRows;y++) ctx.beginPath(),ctx.moveTo(0,y*py),ctx.lineTo(cw,y*py),ctx.stroke();
+  ctx.fillStyle="#1b2740"; ctx.strokeStyle="#2a3a5c";
+  eBlocks.forEach(function(b){
+    if(!b) return;
+    var p=palById(b.id);
+    var x=b.cx*px, y=b.cy*py, w=b.w*px, h=b.h*py;
+    ctx.fillStyle=p.color;
+    ctx.fillRect(x,y,w,h);
+    ctx.strokeRect(x,y,w,h);
+  });
+  eHexes.forEach(function(h){
+    if(!h) return;
+    var off=(h.r%2)?HEX_W/2:0;
+    var cx=HEX_W/2 + h.c*HEX_W + off, cy=HEX_H/2 + h.r*HEX_VS;
+    var x=(cx-HEX_W/2)/W*cw, y=(cy-HEX_H/2)/H*ch;
+    var w=HEX_W/W*cw, h=HEX_H/H*ch;
+    ctx.fillStyle="#e11d48";
+    ctx.beginPath();
+    ctx.moveTo(x+w/2,y);
+    ctx.lineTo(x+w,y+h/2);
+    ctx.lineTo(x+w/2,y+h);
+    ctx.lineTo(x,y+h/2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+}
 </script>
 </body>
 </html>
