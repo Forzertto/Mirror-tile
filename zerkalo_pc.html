@@ -1,1 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Зеркальная плитка — калькулятор</title>
+<style>
+  :root{
+    --bg:#0d1321; --panel:#141c2e; --field:#1b2740; --line:#2a3a5c;
+    --text:#e8eefc; --muted:#8fa3c8; --accent:#3b82f6;
+  }
+  *{box-sizing:border-box; font-family:Arial, sans-serif;}
+  body{margin:0; background:var(--bg); color:var(--text);}
+  .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
+  h1{font-size:22px; margin:0 0 6px;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:18px;}
+  table{width:100%; border-collapse:collapse; margin-bottom:20px;}
+  th,td{padding:10px; border-bottom:1px solid var(--line); font-size:14px; text-align:left;}
+  th{color:var(--muted); font-weight:normal;}
+  td b{color:var(--text);}
+  .tabs{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
+  .tab{padding:8px 14px; border-radius:10px; background:var(--panel);
+       border:1px solid var(--line); color:var(--muted); cursor:pointer; font-size:13px;}
+  .tab.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .panel{background:var(--panel); border-radius:14px; padding:18px; margin-bottom:16px;}
+  label{display:block; font-size:12px; letter-spacing:.5px; color:var(--muted); margin:12px 0 6px; text-transform:uppercase;}
+  input,select{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
+       background:var(--field); color:var(--text); font-size:16px; outline:none;}
+  input:focus{border-color:var(--accent);}
+  .row{display:flex; gap:12px;}
+  .row>div{flex:1;}
+  .btn{width:100%; padding:14px; margin-top:16px; border:none; border-radius:12px;
+       background:var(--accent); color:#fff; font-size:16px; font-weight:bold; cursor:pointer;}
+  .btn:hover{filter:brightness(1.1);}
+  .result{margin-top:14px; background:var(--field); border-radius:10px; padding:14px;
+       font-size:15px; line-height:1.6; display:none;}
+  .result b{font-size:18px;}
+  .foot{color:var(--muted); font-size:12px; text-align:center; margin-top:20px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Зеркальная плитка — калькулятор</h1>
+  <div class="sub">Считает, сколько штук нужно на площадь. Версия 1.0 (ПК)</div>
 
+  <div class="panel">
+    <div style="font-size:12px; letter-spacing:.5px; color:var(--muted); margin-bottom:8px;">ШТУК НА 1 М²</div>
+    <table>
+      <tr><th>Товар</th><th>Штук на 1 м²</th><th>Упаковок на 1 м²</th></tr>
+      <tr><td>Mirox 3G треугольник 20×20 см (арт. 8236091)</td><td><b>50 шт</b></td><td>50 (штучная)</td></tr>
+      <tr><td>Mirox 3G квадрат 30×30 см (арт. 8236095)</td><td><b>12 шт</b></td><td>12 (штучная)</td></tr>
+      <tr><td>Соты «Софья» 17×20 см (арт. 81239444)</td><td><b>30 сот</b></td><td>5 уп</td></tr>
+    </table>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-k="0">Треугольник 20×20</div>
+    <div class="tab" data-k="1">Квадрат 30×30</div>
+    <div class="tab" data-k="2">Соты «Софья»</div>
+    <div class="tab" data-k="3">Свой вариант</div>
+  </div>
+
+  <div class="panel">
+    <div id="custom" style="display:none;">
+      <label>Форма плитки</label>
+      <select id="cForm">
+        <option value="rect">Прямоугольник</option>
+        <option value="tri">Треугольник (прямоугольный)</option>
+        <option value="hex">Шестиугольник (сторона)</option>
+      </select>
+      <div class="row">
+        <div><label>Сторона A, см</label><input id="cA" type="number" value="20" min="1"></div>
+        <div><label>Сторона B, см</label><input id="cB" type="number" value="20" min="1"></div>
+      </div>
+      <label>Штук в упаковке (0 — штучная)</label>
+      <input id="cPack" type="number" value="1" min="0">
+    </div>
+
+    <label>Площадь, м²</label>
+    <input id="area" type="number" value="1" min="0.1" step="0.1">
+
+    <label>Запас, %</label>
+    <input id="reserve" type="number" value="10" min="0" max="50">
+
+    <button class="btn" onclick="calc()">Рассчитать</button>
+    <div class="result" id="res"></div>
+  </div>
+
+  <div class="foot">Зеркальная плитка · версия 1.0 (ПК)</div>
+</div>
+
+<script>
+// [площадь одной штуки, м²], [штук в упаковке], название
+var items = [
+  {name:"Mirox 3G треугольник 20×20 см", unit:0.02, pack:1, one:"шт"},
+  {name:"Mirox 3G квадрат 30×30 см",     unit:0.09, pack:1, one:"шт"},
+  {name:"Соты «Софья» 17×20 см",         unit:0.034, pack:6, one:"сот"}
+];
+var current = 0;
+
+document.getElementById("tabs").addEventListener("click", function(e){
+  if(!e.target.classList.contains("tab")) return;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  e.target.classList.add("active");
+  current = +e.target.dataset.k;
+  document.getElementById("custom").style.display = current===3 ? "block":"none";
+});
+
+function fmt(n){ return Math.round(n).toLocaleString("ru-RU"); }
+
+function calc(){
+  var name, unit, pack, one;
+  if(current===3){
+    var A=+document.getElementById("cA").value/100;
+    var B=+document.getElementById("cB").value/100;
+    var f=document.getElementById("cForm").value;
+    if(f==="rect") unit=A*B;
+    else if(f==="tri") unit=A*B/2;
+    else unit=(3*Math.sqrt(3)/2)*A*A;
+    if(!(unit>0)){ alert("Введите размеры"); return; }
+    pack=Math.max(1, +document.getElementById("cPack").value || 1);
+    name="Свой вариант ("+(f==="rect"?"прямоугольник":f==="tri"?"треугольник":"шестиугольник")+" "+(A*100).toFixed(1)+"×"+(B*100).toFixed(1)+" см)";
+    one="шт";
+  } else {
+    var it=items[current]; name=it.name; unit=it.unit; pack=it.pack; one=it.one;
+  }
+  var area=+document.getElementById("area").value;
+  var res=+document.getElementById("reserve").value/100;
+  if(!(area>0)){ alert("Введите площадь"); return; }
+  var need=area*(1+res);
+  var pcs=Math.ceil(need/unit);
+  var packs=pack>1?Math.ceil(pcs/pack):pcs;
+  var perM2=Math.ceil(1/unit);
+  var html="<b>"+name+"</b><br>"+
+    "На 1 м²: <b>"+perM2+" "+one+"</b> — покрывает "+unit.toFixed(3)+" м²<br>"+
+    "Площадь с запасом: "+need.toFixed(2)+" м²<br>"+
+    "Покупать: <b>"+fmt(pcs)+" "+one+"</b>"+
+    (pack>1?" ("+packs+" уп. по "+pack+" шт)":"");
+  var el=document.getElementById("res");
+  el.innerHTML=html; el.style.display="block";
+}
+</script>
+</body>
+</html>
