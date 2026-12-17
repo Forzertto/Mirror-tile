@@ -17,13 +17,13 @@
   *{box-sizing:border-box; font-family:Arial, sans-serif;}
   body{margin:0; background:var(--bg); color:var(--text);}
   .topbar{background:var(--lm-yellow); padding:14px 16px; display:flex; align-items:center; gap:14px;}
-  .logo{background:#000; color:var(--lm-yellow); font-weight:bold; font-size:16px;
-        padding:14px 16px; border-radius:14px; line-height:1.25; letter-spacing:1px;
-        white-space:nowrap; text-align:center; flex-shrink:0;}
+  .logo-img{width:72px; height:72px; border-radius:14px;
+            animation:spin 8s linear infinite; flex-shrink:0;}
+  @keyframes spin{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
   .topbar h1{font-size:20px; margin:0; color:#111;}
   @media (max-width:600px){
     .topbar{padding:12px; gap:10px;}
-    .logo{font-size:13px; padding:12px 12px; border-radius:12px; letter-spacing:.5px;}
+    .logo-img{width:52px; height:52px;}
     .topbar h1{font-size:16px;}
   }
   .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
@@ -92,7 +92,7 @@
 <body>
 
 <div class="topbar">
-  <div class="logo">ЛЕМАНА<br>ПРО</div>
+  <img src="logo.png" class="logo-img" alt="Лемана Про">
   <div><h1>Зеркальная плитка — калькулятор</h1></div>
 </div>
 
@@ -204,7 +204,7 @@
     </div>
   </div>
 
-  <div class="foot" id="foot">Зеркальная плитка · версия 7.0</div>
+  <div class="foot" id="foot">Зеркальная плитка · версия 7.1</div>
 </div>
 
 <div id="modalOverlay" class="modal-overlay">
@@ -1605,7 +1605,7 @@ eCv.addEventListener("contextmenu", function(e){
   } catch(e){}
 
   var f = document.getElementById("foot");
-  if (f) f.innerHTML = "Зеркальная плитка · версия 7.0<br>Обновлено: " + updated;
+  if (f) f.innerHTML = "Зеркальная плитка · версия 7.1<br>Обновлено: " + updated;
 })();
 </script>
 </body>
