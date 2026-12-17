@@ -12,146 +12,30 @@
       --accent: #3b82f6;
       --border: #334155;
     }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-    }
-    header {
-      padding: 12px 16px;
-      display: flex;
-      gap: 12px;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel);
-    }
-    .tabs {
-      display: flex;
-      gap: 4px;
-    }
-    .tab {
-      padding: 8px 16px;
-      cursor: pointer;
-      border-radius: 6px 6px 0 0;
-      background: transparent;
-      color: var(--muted);
-      transition: 0.2s;
-    }
-    .tab.active {
-      background: var(--accent);
-      color: white;
-    }
-    main {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-    }
-    #modeCalc {
-      flex: 1;
-      padding: 16px;
-      display: none;
-    }
-    #modeEdit {
-      flex: 1;
-      display: none;
-      position: relative;
-      background: #0b111e;
-    }
-    .controls {
-      padding: 16px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    header { padding: 12px 16px; display: flex; gap: 12px; border-bottom: 1px solid var(--border); background: var(--panel); }
+    .tabs { display: flex; gap: 4px; }
+    .tab { padding: 8px 16px; cursor: pointer; border-radius: 6px 6px 0 0; background: transparent; color: var(--muted); transition: 0.2s; }
+    .tab.active { background: var(--accent); color: white; }
+    main { display: flex; flex: 1; overflow: hidden; }
+    #modeCalc { flex: 1; padding: 16px; display: none; }
+    #modeEdit { flex: 1; display: none; position: relative; background: #0b111e; }
+    .controls { padding: 16px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 12px; color: var(--muted); }
-    .field input, .field select {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      color: white;
-      padding: 6px 8px;
-      border-radius: 6px;
-    }
-    canvas {
-      display: block;
-      cursor: crosshair;
-      background: #00030b;
-    }
-    .info-bar {
-      padding: 8px 16px;
-      background: var(--panel);
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 13px;
-    }
-    .palette {
-      padding: 12px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .p-btn {
-      width: 48px;
-      height: 48px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
+    .field input, .field select { background: #0f172a; border: 1px solid var(--border); color: white; padding: 6px 8px; border-radius: 6px; }
+    canvas { display: block; cursor: crosshair; background: #00030b; }
+    .info-bar { padding: 8px 16px; background: var(--panel); display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+    .palette { padding: 12px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+    .p-btn { width: 48px; height: 48px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; }
     .p-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,0.3); }
-    .p-btn span {
-      position: absolute;
-      bottom: 4px;
-      left: 4px;
-      font-size: 10px;
-      background: rgba(0,0,0,0.7);
-      padding: 1px 3px;
-      border-radius: 3px;
-    }
-    .actions {
-      padding: 12px;
-      background: var(--panel);
-      display: flex;
-      gap: 8px;
-    }
-    button {
-      padding: 8px 16px;
-      background: var(--accent);
-      border: none;
-      color: white;
-      border-radius: 6px;
-      cursor: pointer;
-    }
+    .p-btn span { position: absolute; bottom: 4px; left: 4px; font-size: 10px; background: rgba(0,0,0,0.7); padding: 1px 3px; border-radius: 3px; }
+    .actions { padding: 12px; background: var(--panel); display: flex; gap: 8px; }
+    button { padding: 8px 16px; background: var(--accent); border: none; color: white; border-radius: 6px; cursor: pointer; }
     button:hover { opacity: 0.9; }
     button.secondary { background: transparent; border: 1px solid var(--border); }
-    #res {
-      margin-top: 12px;
-      line-height: 1.5;
-    }
-    .note {
-      margin-top: 12px;
-      font-size: 13px;
-      color: var(--muted);
-      background: rgba(255,255,255,0.05);
-      padding: 10px;
-      border-radius: 6px;
-    }
+    #res { margin-top: 12px; line-height: 1.5; }
+    .note { margin-top: 12px; font-size: 13px; color: var(--muted); background: rgba(255,255,255,0.05); padding: 10px; border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -256,18 +140,12 @@ var groups = [
 var flat = ;
 (function(){
   var sel = document.getElementById("sel");
-  var tb = document.querySelector("#tbl tbody");
   var html = "";
   groups.forEach(function(gr){
     html += '<optgroup label="'+gr.g+'">';
     gr.items.forEach(function(it){
       var k = flat.length; it.k = k; flat.push(it);
       html += '<option value="'+k+'">'+it.name+(it.art?' · арт. '+it.art:'')+'</option>';
-      if(!it.custom){
-        var per = Math.ceil(1/it.unit);
-        var packs = it.pack>1 ? Math.ceil(per/it.pack)+" уп" : per+"";
-        if(tb) tb.innerHTML += '<tr><td>'+it.name+' <span style="color:var(--muted)">(арт. '+it.art+')</span></td><td><b>'+per+' шт</b></td><td>'+packs+'</td></tr>';
-      }
     });
     html += '</optgroup>';
   });
@@ -275,11 +153,6 @@ var flat = ;
 })();
 
 function fmt(n){ return Math.round(n).toLocaleString("ru-RU"); }
-
-document.getElementById("sel").addEventListener("change", function(){
-  var it = flat[+this.value];
-  document.getElementById("custom").style.display = it.custom ? "block" : "none";
-});
 
 document.getElementById("lay").addEventListener("change", function(){
   var v = this.value;
@@ -292,7 +165,7 @@ document.getElementById("lay").addEventListener("change", function(){
 // ================== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ==================
 function setMode(m){
   document.getElementById("modeCalc").style.display   = m==="calc" ? "block" : "none";
-  document.getElementById("modeEditor").style.display = m==="edit" ? "block" : "none";
+  document.getElementById("modeEdit").style.display = m==="edit" ? "block" : "none";
   document.querySelectorAll(".tab").forEach(el => el.classList.toggle("active", el.innerText.toLowerCase().includes(m)));
   if(m==="edit" && !eMap) initEditor();
 }
@@ -347,7 +220,7 @@ function calc(){
       "Площадь с запасом "+Math.round(res*100)+"%: "+need.toFixed(2)+" м²<br>"+
       "Покупать: <b>"+fmt(pcs)+" шт</b>"+(pack>1?" = <b>"+packs+" уп.</b>":"");
     if(lay==="diagonal"){
-      note.textContent = "Диагональная укладка: плитка кладётся под 45°, углы у стен подрезаются — треугольные обрезки целыми плитками не считаются. Стандартный запас 5% здесь мало: закладывай 10–15%, для мелкой плитки или сложной геометрии — 15–20%. Пример: 2,2 м², плитка 20×20 (0,04 м²): 2,2 / 0,04 = 55 шт, с запасом 15% ≈ 64 шт. Также для диагонали нужна плитка с ровными краями без фаски по углам — иначе швы по диагонали заметно «гуляют».";
+      note.textContent = "Диагональная укладка: плитка кладётся под 45°, углы у стен подрезаются — треугольные обрезки целыми плитками не считаются. Стандартный запас 5% здесь мало: закладывай 10–15%, для мелкой плитки или сложной геометрии — 15–20%.";
     } else {
       note.textContent = "Прямая укладка: обычно достаточно запаса 5%. Для мелкой плитки или сложной геометрии комнаты можно поднять до 10%.";
     }
@@ -404,6 +277,27 @@ function initEditor(){
   eUndo = ;
   drawEditor();
   updateInfo();
+  
+  // Инициализация палитры
+  var pEl = document.getElementById("palette");
+  pEl.innerHTML = "";
+  pal.forEach(function(p){
+    var btn = document.createElement("div");
+    btn.className = "p-btn";
+    btn.style.backgroundColor = p.color;
+    btn.onclick = function(){
+      eTool = p.id;
+      document.querySelectorAll(".p-btn").forEach(b=>b.classList.remove("active"));
+      this.classList.add("active");
+      updateInfo();
+    };
+    if(p.kind==="tri") btn.innerHTML += '<span>◣</span>';
+    else if(p.kind==="diam") btn.innerHTML += '<span>♦</span>';
+    else if(p.kind==="hex") btn.innerHTML += '<span>⬡</span>';
+    else btn.innerHTML += '<span>■</span>';
+    pEl.appendChild(btn);
+  });
+  document.querySelector(".p-btn").classList.add("active");
 }
 
 function updateInfo(){
@@ -612,124 +506,68 @@ function canPlace(b){
       var bh = b.kind==="rect" ? b.h : (b.kind==="diam" ? b.a : 0);
       var ow = other.kind==="rect" ? other.w : (other.kind==="diam" ? other.a : 0);
       var oh = other.kind==="rect" ? other.h : (other.kind==="diam" ? other.a : 0);
-      if(b.x + bw <= other.x || other.x + ow <= b.x ||
-         b.y + bh <= other.y || other.y + oh <= b.y) continue;
-      return false;
+      
+      if(b.x < other.x + ow && b.x + bw > other.x && b.y < other.y + oh && b.y + bh > other.y) return false;
     }
   }
   return true;
 }
 
-// Палитра кнопок
-(function(){
-  var p = document.getElementById("palette");
-  pal.forEach(function(f){
-    var el = document.createElement("div");
-    el.className = "p-btn " + (f.id===eTool?"active":"");
-    el.style.background = f.color;
-    el.title = f.name;
-    el.onclick = function(){
-      eTool = f.id;
-      document.querySelectorAll(".p-btn").forEach(btn => btn.classList.toggle("active", btn.style.background===f.color));
-      updateInfo();
-    };
-    var span = document.createElement("span");
-    span.textContent = f.name.split(" "); [2](https://tr-page.yandex.ru/translate?lang=en-ru&url=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F5998924%2Fhow-can-i-rotate-a-shape-in-canvas-html5)
-    el.appendChild(span);
-    p.appendChild(el);
-  });
-})();
-
-// Обработчики мыши
+// Обработчики мыши для редактора
 var cv = document.getElementById("ecv");
 cv.addEventListener("mousedown", function(e){
-  if(e.buttons!==1) return;
   var rect = cv.getBoundingClientRect();
   var mx = e.clientX - rect.left;
   var my = e.clientY - rect.top;
-  var f = getFig(eTool);
-  var w = f.w*CELL_CM;
-  var h = f.h*CELL_CM;
-  var x = Math.floor(mx/CELL_CM);
-  var y = Math.floor(my/CELL_CM);
-  // проверка границ
-  if(x<0 || y<0 || x+f.w>eCols || y+f.h>eRows) return;
-  var b = {
-    x: x, y: y, w: f.w, h: f.h,
-    kind: f.kind, color: f.color,
-    angle: f.angle||0, a: f.a||0
-  };
-  if(!canPlace(b)) return;
-  eDown = true;
-  drag = cloneObj(b);
-  drawEditor();
-});
-cv.addEventListener("mousemove", function(e){
-  if(!eDown || !drag) return;
-  var rect = cv.getBoundingClientRect();
-  var mx = e.clientX - rect.left;
-  var my = e.clientY - rect.top;
-  var x = Math.floor(mx/CELL_CM);
-  var y = Math.floor(my/CELL_CM);
-  // прилипание к сетке
-  drag.x = x; drag.y = y;
-  drawEditor();
-});
-cv.addEventListener("mouseup", function(e){
-  if(!eDown || !drag) return;
-  eDown = false;
-  var b = cloneObj(drag);
-  drag = null;
-  if(!canPlace(b)) return;
-  eUndo.push(cloneObj(b));
-  eBlocks.push(b);
-  if(b.kind==="rect") eRects.push(b);
-  else if(b.kind==="tri") eTris.push(b);
-  else if(b.kind==="hex") eHexes.push(b);
-  else if(b.kind==="diam") eDias.push(b);
-  drawEditor();
+  var gx = Math.floor(mx/CELL_CM);
+  var gy = Math.floor(my/CELL_CM);
+  
+  if(gx<0 || gx>=eCols || gy<0 || gy>=eRows) return;
+  
+  var fig = getFig(eTool);
+  var block = cloneObj(fig);
+  block.x = gx;
+  block.y = gy;
+  
+  if(block.kind==="tri" && block.angle===0){
+     // Если треугольник, проверяем, влезает ли он в сетку
+     if(gx + block.w > eCols || gy + block.h > eRows) return;
+  } else if(block.kind==="diam"){
+     if(gx + block.a > eCols || gy + block.a > eRows) return;
+  } else if(block.kind==="rect"){
+     if(gx + block.w > eCols || gy + block.h > eRows) return;
+  }
+  
+  if(!canPlace(block)) return;
+  
+  eUndo.push(cloneObj(eBlocks));
+  eBlocks.push(block);
   updateInfo();
+  drawEditor();
 });
 
 function toggleDir(){
-  var f = getFig(eTool);
-  if(f.kind==="tri"){
-    f.angle = (f.angle+15)%360;
-    document.getElementById("eDir") && (document.getElementById("eDir").textContent="Угол: "+f.angle+"°");
-    drawEditor();
-  }
+  var t = eBlocks.find(b=>b.kind==="tri");
+  if(!t) return;
+  t.angle = (t.angle+90)%360;
+  drawEditor();
+}
+
+function clearEditor(){
+  eUndo.push(cloneObj(eBlocks));
+  eBlocks = ;
+  updateInfo();
+  drawEditor();
 }
 
 function undoE(){
   if(eUndo.length===0) return;
-  var last = eUndo.pop();
-  var idx = eBlocks.indexOf(last);
-  if(idx>=0) eBlocks.splice(idx,1);
-  drawEditor();
+  eBlocks = eUndo.pop();
   updateInfo();
-}
-
-function clearEditor(){
-  if(!confirm("Очистить весь рисунок?")) return;
-  eBlocks = ; eTris = ; eRects = ; eHexes = ; eDias = ;
-  eUndo = ;
   drawEditor();
-  updateInfo();
 }
 
-function editorCalc(){
-  var cnt = eBlocks.length;
-  var area = 0;
-  eBlocks.forEach(function(b){
-    if(b.kind==="rect") area += b.w*b.h*CELL_CM*CELL_CM/10000;
-    else if(b.kind==="tri") area += b.w*b.h*CELL_CM*CELL_CM/20000;
-    else if(b.kind==="diam") area += b.a*b.a*CELL_CM*CELL_CM/10000;
-    else if(b.kind==="hex") area += 0.02598;
-  });
-  alert("Всего: "+cnt+" шт, площадь: "+area.toFixed(3)+" м²");
-}
-
-// Инициализация
+// Запуск при загрузке
 initEditor();
 </script>
 </body>
