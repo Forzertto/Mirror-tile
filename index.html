@@ -71,6 +71,28 @@
           <option value="alt">Чередование (квадрат+ромб)</option>
         </select>
       </div>
+      <div class="field" id="customFields" style="display:none">
+      <div class="field">
+        <label>Размер A, см</label>
+        <input type="number" id="cA" value="30" step="0.1" />
+      </div>
+      <div class="field">
+        <label>Размер B, см</label>
+        <input type="number" id="cB" value="30" step="0.1" />
+      </div>
+      <div class="field">
+        <label>Форма</label>
+        <select id="cForm">
+          <option value="rect">Прямоугольник</option>
+          <option value="tri">Треугольник</option>
+          <option value="hex">Соты</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Шт. в упаковке</label>
+        <input type="number" id="cPack" value="1" min="1" />
+      </div>
+    </div>
       <button onclick="calc()">Рассчитать</button>
     </div>
     <div id="res"></div>
@@ -137,9 +159,13 @@ var groups = [
   ]}
 ];
 
-var flat = ;
+var flat = [];
 (function(){
   var sel = document.getElementById("sel");
+  document.getElementById("sel").addEventListener("change", function(){
+    var it = flat[+this.value];
+    document.getElementById("customFields").style.display = it.custom ? "flex" : "none";
+  });
   var html = "";
   groups.forEach(function(gr){
     html += '<optgroup label="'+gr.g+'">';
@@ -167,7 +193,7 @@ function setMode(m){
   document.getElementById("modeCalc").style.display   = m==="calc" ? "block" : "none";
   document.getElementById("modeEdit").style.display = m==="edit" ? "block" : "none";
   document.querySelectorAll(".tab").forEach(el => el.classList.toggle("active", el.innerText.toLowerCase().includes(m)));
-  if(m==="edit" && !eMap) initEditor();
+  if(m==="edit" && !eMap) initEditor(); «Применить размер»
 }
 
 // ================== РАСЧЁТ ПО ПЛОЩАДИ ==================
@@ -197,7 +223,7 @@ function calc(){
   if(lay==="alt"){
     var halfArea = area/2;
     var pcsA = Math.ceil(halfArea*(1+res)/unit);
-    var pcsB = Math.ceil(halfArea*(1+res)/unit);
+    var pcsB = Math.ceil(halfArea*(1+res)/(unit/2)); // ромб под 45° занимает вдвое меньше
     var packsA = pack>1 ? Math.ceil(pcsA/pack) : pcsA;
     var packsB = pack>1 ? Math.ceil(pcsB/pack) : pcsB;
     var perM2 = Math.ceil(1/unit);
@@ -246,9 +272,9 @@ var pal = [
   {id:"d20", name:"Ромб 20×20", art:"82360912", kind:"diam", a:20, color:"#a78bfa", pack:1},
   {id:"d30", name:"Ромб 30×30", art:"82360915", kind:"diam", a:30, color:"#f472b6", pack:1}
 ];
-var eCols = 0, eRows = 0, eMap = null, eBlocks = , eRects = , eTris = , eHexes = , eDias = ;
+var eCols = 0, eRows = 0, eMap = null, eBlocks = [], eRects = [], eTris = [], eHexes = [], eDias = [];
 var eTool = "s30";
-var eUndo = ;
+var eUndo = [];
 var drag = null;
 var eDown = false;
 
@@ -267,14 +293,14 @@ function initEditor(){
   eRows = Math.ceil(ch/CELL_CM);
   cv.width = eCols*CELL_CM;
   cv.height = eRows*CELL_CM;
-  eMap = ;
+  eMap = [];
   for(var y=0;y<eRows;y++){
-    var row = ;
+    var row = [];
     for(var x=0;x<eCols;x++) row.push(null);
     eMap.push(row);
   }
-  eBlocks = ; eRects = ; eTris = ; eHexes = ; eDias = ;
-  eUndo = ;
+  eBlocks = []; eRects = []; eTris = []; eHexes = []; eDias = [];
+  eUndo = [];
   drawEditor();
   updateInfo();
   
@@ -297,7 +323,8 @@ function initEditor(){
     else btn.innerHTML += '<span>■</span>';
     pEl.appendChild(btn);
   });
-  document.querySelector(".p-btn").classList.add("active");
+  var firstBtn = document.querySelector(".p-btn");
+  if(firstBtn) firstBtn.classList.add("active");
 }
 
 function updateInfo(){
@@ -493,7 +520,7 @@ function canPlace(b){
       } else if(other.kind==="hex"){
         var cx = other.x*CELL_CM + HEX_W/2;
         var cy = other.y*CELL_CM + HEX_H/2;
-        opts = ;
+        opts = [];
         for(var k=0;k<6;k++){
           var a = k*Math.PI/3 - Math.PI/6;
           opts.push({x:cx + (HEX_W/2)*Math.cos(a), y:cy + (HEX_H/2)*Math.sin(a)});
@@ -501,13 +528,60 @@ function canPlace(b){
       }
       if(opts && polyIntersect(pts, opts)) return false;
     } else {
-      // прямоугольник/ромб/сота против прямоугольника/ромба/соты — упрощённо по осям
-      var bw = b.kind==="rect" ? b.w : (b.kind==="diam" ? b.a : 0);
-      var bh = b.kind==="rect" ? b.h : (b.kind==="diam" ? b.a : 0);
-      var ow = other.kind==="rect" ? other.w : (other.kind==="diam" ? other.a : 0);
-      var oh = other.kind==="rect" ? other.h : (other.kind==="diam" ? other.a : 0);
-      
-      if(b.x < other.x + ow && b.x + bw > other.x && b.y < other.y + oh && b.y + bh > other.y) return false;
+      // полигональный тест для всех пар
+      var bpts = [];
+      if(b.kind==="rect"){
+        bpts = [
+          {x:b.x*CELL_CM, y:b.y*CELL_CM},
+          {x:b.x*CELL_CM+b.w*CELL_CM, y:b.y*CELL_CM},
+          {x:b.x*CELL_CM+b.w*CELL_CM, y:b.y*CELL_CM+b.h*CELL_CM},
+          {x:b.x*CELL_CM, y:b.y*CELL_CM+b.h*CELL_CM}
+        ];
+      } else if(b.kind==="diam"){
+        var cx = b.x*CELL_CM + b.a*CELL_CM/2;
+        var cy = b.y*CELL_CM + b.a*CELL_CM/2;
+        var hw = b.a*CELL_CM/2;
+        bpts = [
+          {x:cx, y:b.y*CELL_CM},
+          {x:cx+hw, y:cy},
+          {x:cx, y:b.y*CELL_CM+b.a*CELL_CM},
+          {x:cx-hw, y:cy}
+        ];
+      } else if(b.kind==="hex"){
+        var cx = b.x*CELL_CM + HEX_W/2;
+        var cy = b.y*CELL_CM + HEX_H/2;
+        for(var k=0;k<6;k++){
+          var a = k*Math.PI/3 - Math.PI/6;
+          bpts.push({x:cx + (HEX_W/2)*Math.cos(a), y:cy + (HEX_H/2)*Math.sin(a)});
+        }
+      }
+      var oopts = [];
+      if(other.kind==="rect"){
+        oopts = [
+          {x:other.x*CELL_CM, y:other.y*CELL_CM},
+          {x:other.x*CELL_CM+other.w*CELL_CM, y:other.y*CELL_CM},
+          {x:other.x*CELL_CM+other.w*CELL_CM, y:other.y*CELL_CM+other.h*CELL_CM},
+          {x:other.x*CELL_CM, y:other.y*CELL_CM+other.h*CELL_CM}
+        ];
+      } else if(other.kind==="diam"){
+        var cx = other.x*CELL_CM + other.a*CELL_CM/2;
+        var cy = other.y*CELL_CM + other.a*CELL_CM/2;
+        var hw = other.a*CELL_CM/2;
+        oopts = [
+          {x:cx, y:other.y*CELL_CM},
+          {x:cx+hw, y:cy},
+          {x:cx, y:other.y*CELL_CM+other.a*CELL_CM},
+          {x:cx-hw, y:cy}
+        ];
+      } else if(other.kind==="hex"){
+        var cx = other.x*CELL_CM + HEX_W/2;
+        var cy = other.y*CELL_CM + HEX_H/2;
+        for(var k=0;k<6;k++){
+          var a = k*Math.PI/3 - Math.PI/6;
+          oopts.push({x:cx + (HEX_W/2)*Math.cos(a), y:cy + (HEX_H/2)*Math.sin(a)});
+        }
+      }
+      if(polyIntersect(bpts, oopts)) return false;
     }
   }
   return true;
@@ -555,7 +629,7 @@ function toggleDir(){
 
 function clearEditor(){
   eUndo.push(cloneObj(eBlocks));
-  eBlocks = ;
+  eBlocks = [];
   updateInfo();
   drawEditor();
 }
@@ -568,7 +642,6 @@ function undoE(){
 }
 
 // Запуск при загрузке
-initEditor();
-</script>
+// initEditor(); — только по кнопке «Применить размер»</script>
 </body>
 </html>
