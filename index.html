@@ -111,6 +111,24 @@
       </div>
     </details>
 
+    <details class="panel">
+      <summary>Какой клей использовать для зеркальной плитки</summary>
+      <div class="inner">
+        <div class="note" style="font-size:13px; margin-top:0;">
+          <b style="color:var(--text)">Главное правило:</b> клей должен быть нейтральным — без растворителей и кислот (ацетон, уксус). Кислотные составы разъедают амальгаму — заднюю отражающую плёнку зеркала: на стекле проступают тёмные пятна.<br><br>
+          <b style="color:var(--text)">Подходящие варианты:</b><br>
+          • Специальный клей для зеркал — на тюбике прямо написано «для зеркал» (например, Soudal Mirror Fix, «Момент Декор», Titebond). Самый безопасный выбор.<br>
+          • Нейтральный силиконовый герметик — держит намертво, не вредит амальгаме. Проверяйте: только нейтральный (neutral), не кислотный (acid).<br>
+          • Монтажный клей-контакт без растворителей типа Fix All (Soudal, Tytan) — для тяжёлой плитки и невпитывающих оснований.<br>
+          • Цементный плиточный клей класса C1–C2 — допустим для зеркальной плитки на стеклянной основе, если в инструкции нет запрета. Смотрят, чтобы состав не содержал агрессивных добавок.<br><br>
+          <b style="color:var(--text)">Основание:</b> поверхность должна быть ровной, сухой, прочной и обезжиренной. На рыхлую или осыпающуюся штукатурку клеить нельзя — сначала грунт глубокого проникновения.<br><br>
+          <b style="color:var(--text)">Как клеить:</b> клей наносят точками или полосами по периметру и диагоналями — при большом пятне воздух не выйдет и зеркало встанет с пузырями. Плитку прижимают и снимают-прикладывают снова (техника «мокрого контакта»). До набора прочности положения проверяют уровнем: у зеркальной плитки видна любая волна.<br><br>
+          <b style="color:var(--text)">Чего избегать:</b> жидкие гвозди на органических растворителях, «горячие» скотчи и клеевые пистолеты для крупных плиток, кислотный силикон. В сырых помещениях (ванная) швы и периметр можно пройти влагостойким нейтральным герметиком.<br><br>
+          <b style="color:var(--text)">Расход:</b> примерно 15–25 г клея на плитку 20×20 см — точнее смотрите на упаковке. Тюбика 300–400 г обычно хватает на 1,5–2 м².
+        </div>
+      </div>
+    </details>
+
     <div class="panel">
       <label>Товар</label>
       <select id="sel"></select>
@@ -162,9 +180,6 @@
       <button class="mini" onclick="undoE()">Отменить</button>
       <button class="mini" onclick="clearEditor()">Очистить</button>
       <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
-
-      <div class="note" id="eHint"></div>
-      <div class="note">Левая кнопка мыши — рисовать на пустом месте; зажми плитку того же типа, что и выбранный инструмент, и тяни — фигура переместится (короткий клик по плитке — заменить, кроме треугольников). Правая кнопка — убрать плитку (треугольник, ромб и сота удаляются по попаданию в контур). Треугольники ставятся только диагональные, ориентация подбирается автоматически: прилипают гипотенузой к граням ромба и катетом к граням квадратов. Квадрат прилипает стороной к вершинам ромбов, граням сот и катетам треугольников. При перетаскивании фигура не налезает на другие — останавливается на последнем свободном месте. Соты остаются на своей шестиугольной сетке. Плитки ставятся только целыми, без подрезки и швов — обрезки у стен в редакторе не рисуются и в закупку добавляй запас из вкладки «По площади».</div>
     </div>
 
     <div class="panel">
@@ -189,7 +204,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 6.7</div>
+  <div class="foot" id="foot">Зеркальная плитка · версия 7.0</div>
 </div>
 
 <div id="modalOverlay" class="modal-overlay">
@@ -440,8 +455,6 @@ function initEditor(){
   eRows=Math.min(160,Math.ceil(H/CELL_CM));
   eMap=[]; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
   eBlocks=[]; eRects=[]; eTris=[]; eHexes=[]; eDias=[]; eUndo=[]; drag=null;
-  document.getElementById("eHint").textContent=
-    "Сетка "+eCols+" × "+eRows+" ячеек по 5 см → закрывается "+(eCols*CELL_CM)+" × "+(eRows*CELL_CM)+" см";
   document.getElementById("resE").style.display="none";
   updateInfoPanel();
   drawEditor();
@@ -1451,8 +1464,7 @@ function editorCalc(){
   html+="</table>";
   if(!any) html+="<div class='note'>Рисунок пустой — поставь хотя бы одну плитку.</div>";
   else html+="Плитками закрыто: "+placedArea.toFixed(2)+" м² из "+wallArea.toFixed(2)+" м² стены"+
-    (placedArea<wallArea?" — осталось пустым "+(wallArea-placedArea).toFixed(2)+" м²":"")+
-    "<div class='note'>Важно: редактор считает только целые плитки по рисунку. Обрезки у стен целыми не считаются — добавь запас 10–20% на вкладке «По площади».</div>";
+    (placedArea<wallArea?" — осталось пустым "+(wallArea-placedArea).toFixed(2)+" м²":"");
 
   var el=document.getElementById("resE");
   el.innerHTML=html; el.style.display="block";
@@ -1580,6 +1592,21 @@ eCv.addEventListener("pointerleave", function(e){
 eCv.addEventListener("contextmenu", function(e){
   e.preventDefault();
 });
+
+// ================== ДАТА ПОСЛЕДНЕГО ОБНОВЛЕНИЯ ==================
+(function(){
+  var updated = "—";
+  try {
+    var d = new Date(document.lastModified);
+    if (!isNaN(d.getTime()) && d.getFullYear() > 2000) {
+      updated = d.toLocaleDateString("ru-RU", {day:"numeric", month:"long", year:"numeric"}) +
+        " в " + d.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+    }
+  } catch(e){}
+
+  var f = document.getElementById("foot");
+  if (f) f.innerHTML = "Зеркальная плитка · версия 7.0<br>Обновлено: " + updated;
+})();
 </script>
 </body>
 </html>
