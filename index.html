@@ -17,13 +17,15 @@
   *{box-sizing:border-box; font-family:Arial, sans-serif;}
   body{margin:0; background:var(--bg); color:var(--text);}
   .topbar{background:var(--lm-yellow); padding:14px 16px; display:flex; align-items:center; gap:14px;}
-  .logo-img{width:72px; height:72px; border-radius:14px;
-            animation:spin 8s linear infinite; flex-shrink:0;}
+  .logo-svg{width:72px; height:72px; animation:spin 8s linear infinite; flex-shrink:0;}
   @keyframes spin{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
   .topbar h1{font-size:20px; margin:0; color:#111;}
+  .brand{margin-left:auto; text-align:right; font-style:italic; font-weight:900;
+         color:#111; line-height:.95; font-size:18px; letter-spacing:.5px;}
   @media (max-width:600px){
     .topbar{padding:12px; gap:10px;}
-    .logo-img{width:52px; height:52px;}
+    .logo-svg{width:48px; height:48px;}
+    .brand{font-size:14px;}
     .topbar h1{font-size:16px;}
   }
   .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
@@ -98,16 +100,29 @@
     #modeEditor .panel{width:calc(50% - 8px);}
     #modeEditor .panel:last-child{width:100%;}
   }
-  .versBar{margin-top:6px;}
-  .versBar a{color:var(--lm-yellow); text-decoration:none; margin:0 2px;}
-  .versBar a:hover{text-decoration:underline;}
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <img src="icon-192.png" class="logo-img" alt="Лемана Про">
+  <svg class="logo-svg" viewBox="0 0 100 100" aria-label="Соты">
+    <defs>
+      <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#d4d9e0"/>
+        <stop offset="1" stop-color="#878e99"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#mg)" stroke="#4a5058" stroke-width="1.5">
+      <polygon points="50,6.29 63.86,14.29 63.86,30.29 50,38.29 36.14,30.29 36.14,14.29"/>
+      <polygon points="74,20.15 87.86,28.15 87.86,44.15 74,52.15 60.14,44.15 60.14,28.15"/>
+      <polygon points="74,47.85 87.86,55.85 87.86,71.85 74,79.85 60.14,71.85 60.14,55.85"/>
+      <polygon points="50,61.71 63.86,69.71 63.86,85.71 50,93.71 36.14,85.71 36.14,69.71"/>
+      <polygon points="26,47.85 39.86,55.85 39.86,71.85 26,79.85 12.14,71.85 12.14,55.85"/>
+      <polygon points="26,20.15 39.86,28.15 39.86,44.15 26,52.15 12.14,44.15 12.14,28.15"/>
+    </g>
+  </svg>
   <div><h1>Зеркальная плитка — калькулятор</h1></div>
+  <div class="brand">ЛЕМАНА<br>ПРО</div>
 </div>
 
 <div class="wrap">
@@ -227,13 +242,7 @@
     </div>
   </div>
 
-  <div class="foot" id="foot">Зеркальная плитка · версия 7.3</div>
-  <div class="foot versBar">
-    <span>Другие версии:</span>
-    <a href="versions/v7.2.html">7.2</a> ·
-    <a href="versions/v7.1.html">7.1</a> ·
-    <a href="versions/v7.0.html">7.0</a>
-  </div>
+  <div class="foot" id="foot">Зеркальная плитка · версия 7.4</div>
 </div>
 
 <div id="modalOverlay" class="modal-overlay">
@@ -1731,7 +1740,7 @@ refreshSaveList();
   } catch(e){}
 
   var f = document.getElementById("foot");
-  if (f) f.innerHTML = "Зеркальная плитка · версия 7.3<br>Обновлено: " + updated;
+  if (f) f.innerHTML = "Зеркальная плитка · версия 7.4<br>Обновлено: " + updated;
 })();
 </script>
 </body>
