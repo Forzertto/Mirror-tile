@@ -17,13 +17,13 @@
   *{box-sizing:border-box; font-family:Arial, sans-serif;}
   body{margin:0; background:var(--bg); color:var(--text);}
   .topbar{background:var(--lm-yellow); padding:14px 16px; display:flex; align-items:center; gap:14px;}
-  .logo{background:#000; color:var(--lm-yellow); font-weight:bold; font-size:16px;
-        padding:14px 16px; border-radius:14px; line-height:1.25; letter-spacing:1px;
-        white-space:nowrap; text-align:center; flex-shrink:0;}
+  .logo-img{width:72px; height:72px; border-radius:14px;
+            animation:spin 8s linear infinite; flex-shrink:0;}
+  @keyframes spin{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
   .topbar h1{font-size:20px; margin:0; color:#111;}
   @media (max-width:600px){
     .topbar{padding:12px; gap:10px;}
-    .logo{font-size:13px; padding:12px 12px; border-radius:12px; letter-spacing:.5px;}
+    .logo-img{width:52px; height:52px;}
     .topbar h1{font-size:16px;}
   }
   .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
@@ -87,12 +87,23 @@
   .btn-confirm.yes:hover{background:var(--lm-yellow-dark);}
   .btn-confirm.no{background:var(--field); color:var(--muted); border:1px solid var(--line);}
   .btn-confirm.no:hover{background:rgba(255,255,255,.05); color:var(--text);}
+  .saveRow{display:flex; gap:8px; margin-top:12px;}
+  .saveRow input{flex:1;}
+  .saveRow .mini{margin:0;}
+  .saveList{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+  .saveItem{display:flex; gap:8px; align-items:center;}
+  .saveItem .pbtn{flex:1; text-align:left;}
+  #modeEditor{flex-wrap:wrap; gap:0 16px;}
+  @media (min-width:700px){
+    #modeEditor .panel{width:calc(50% - 8px);}
+    #modeEditor .panel:last-child{width:100%;}
+  }
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <div class="logo">ЛЕМАНА<br>ПРО</div>
+  <img src="logo.png" class="logo-img" alt="Лемана Про">
   <div><h1>Зеркальная плитка — калькулятор</h1></div>
 </div>
 
@@ -183,6 +194,15 @@
     </div>
 
     <div class="panel">
+      <label>Название рисунка</label>
+      <div class="saveRow">
+        <input id="saveName" type="text" placeholder="Например, кухня 2">
+        <button class="mini" onclick="saveDrawing()">Сохранить</button>
+      </div>
+      <div id="saveList" class="saveList"></div>
+    </div>
+
+    <div class="panel">
       <div style="font-size:12px; letter-spacing:.5px; color:var(--muted); margin-bottom:10px;">РИСУНОК</div>
 
       <div id="eInfo">
@@ -204,7 +224,7 @@
     </div>
   </div>
 
-  <div class="foot" id="foot">Зеркальная плитка · версия 7.0</div>
+  <div class="foot" id="foot">Зеркальная плитка · версия 7.2</div>
 </div>
 
 <div id="modalOverlay" class="modal-overlay">
@@ -274,7 +294,7 @@ document.getElementById("lay").addEventListener("change", function(){
 
 function setMode(m){
   document.getElementById("modeCalc").style.display   = m==="calc" ? "block" : "none";
-  document.getElementById("modeEditor").style.display = m==="edit" ? "block" : "none";
+  document.getElementById("modeEditor").style.display = m==="edit" ? "flex" : "none";
   document.getElementById("tabCalc").classList.toggle("active", m==="calc");
   document.getElementById("tabEdit").classList.toggle("active", m==="edit");
   if(m==="edit" && !eMap) initEditor();
@@ -1593,6 +1613,103 @@ eCv.addEventListener("contextmenu", function(e){
   e.preventDefault();
 });
 
+// ================== СОХРАНЕНИЕ РИСУНКОВ ==================
+function allDrawings(){
+  try{ return JSON.parse(localStorage.getItem("mt_drawings")||"{}"); }catch(e){ return {}; }
+}
+function saveDrawings(o){ try{ localStorage.setItem("mt_drawings", JSON.stringify(o)); }catch(e){} }
+
+function saveDrawing(){
+  if(!eMap){ alert("Сначала нарисуй что-нибудь"); return; }
+  var any=false;
+  eBlocks.forEach(function(b){ if(b) any=true; });
+  eRects.forEach(function(q){ if(q) any=true; });
+  eTris.forEach(function(t){ if(t) any=true; });
+  eHexes.forEach(function(h){ if(h) any=true; });
+  eDias.forEach(function(d){ if(d) any=true; });
+  if(!any){ alert("Рисунок пустой — сохранять нечего"); return; }
+  var name=(document.getElementById("saveName").value||"").trim();
+  if(!name){ alert("Введи название рисунка"); return; }
+  var store=allDrawings();
+  store[name]={
+    w:document.getElementById("eW").value,
+    h:document.getElementById("eH").value,
+    blocks:eBlocks, rects:eRects, tris:eTris, hexes:eHexes, dias:eDias,
+    saved:new Date().toLocaleDateString("ru-RU")
+  };
+  saveDrawings(store);
+  document.getElementById("saveName").value="";
+  refreshSaveList();
+}
+
+function refreshSaveList(){
+  var box=document.getElementById("saveList");
+  if(!box) return;
+  var store=allDrawings();
+  var names=Object.keys(store);
+  if(!names.length){
+    box.innerHTML='<div class="note" style="margin-top:6px">Пока ничего не сохранено.</div>';
+    return;
+  }
+  box.innerHTML="";
+  names.sort().forEach(function(nm){
+    var row=document.createElement("div");
+    row.className="saveItem";
+    var b=document.createElement("button");
+    b.className="pbtn";
+    b.textContent=nm+" · "+store[nm].saved;
+    b.onclick=function(){ loadDrawing(nm); };
+    var d=document.createElement("button");
+    d.className="mini"; d.textContent="✕";
+    d.onclick=function(){
+      askConfirm("Удалить рисунок «"+nm+"»?", function(){
+        delete store[nm]; saveDrawings(store); refreshSaveList();
+      });
+    };
+    row.appendChild(b); row.appendChild(d);
+    box.appendChild(row);
+  });
+}
+
+function rebuildMap(){
+  eMap=[]; for(var i=0;i<eCols*eRows;i++) eMap.push(-1);
+  eBlocks.forEach(function(b,bi){
+    if(!b) return;
+    for(var y=b.cy;y<b.cy+b.h;y++)for(var x=b.cx;x<b.cx+b.w;x++) eMap[y*eCols+x]=bi;
+  });
+  eHexes.forEach(function(h,hi){
+    if(!h) return;
+    var c=hexCenterOf(h);
+    hexCells(c.x,c.y).forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-2-hi; });
+  });
+  eDias.forEach(function(d,di){
+    if(!d) return;
+    diaCells(d).forEach(function(idx){ if(eMap[idx]===-1) eMap[idx]=-1000-di; });
+  });
+}
+
+function loadDrawing(nm){
+  var store=allDrawings();
+  var data=store[nm]; if(!data) return;
+  document.getElementById("eW").value=data.w;
+  document.getElementById("eH").value=data.h;
+  var W=+data.w, H=+data.h;
+  eCols=Math.min(160,Math.ceil(W/CELL_CM));
+  eRows=Math.min(160,Math.ceil(H/CELL_CM));
+  eBlocks=JSON.parse(JSON.stringify(data.blocks||[]));
+  eRects =JSON.parse(JSON.stringify(data.rects||[]));
+  eTris  =JSON.parse(JSON.stringify(data.tris||[]));
+  eHexes =JSON.parse(JSON.stringify(data.hexes||[]));
+  eDias  =JSON.parse(JSON.stringify(data.dias||[]));
+  eUndo=[]; drag=null;
+  rebuildMap();
+  document.getElementById("resE").style.display="none";
+  updateInfoPanel();
+  drawEditor();
+}
+
+refreshSaveList();
+
 // ================== ДАТА ПОСЛЕДНЕГО ОБНОВЛЕНИЯ ==================
 (function(){
   var updated = "—";
@@ -1605,7 +1722,7 @@ eCv.addEventListener("contextmenu", function(e){
   } catch(e){}
 
   var f = document.getElementById("foot");
-  if (f) f.innerHTML = "Зеркальная плитка · версия 7.0<br>Обновлено: " + updated;
+  if (f) f.innerHTML = "Зеркальная плитка · версия 7.2<br>Обновлено: " + updated;
 })();
 </script>
 </body>
