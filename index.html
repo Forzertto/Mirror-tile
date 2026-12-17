@@ -17,10 +17,15 @@
   *{box-sizing:border-box; font-family:Arial, sans-serif;}
   body{margin:0; background:var(--bg); color:var(--text);}
   .topbar{background:var(--lm-yellow); padding:14px 16px; display:flex; align-items:center; gap:14px;}
-  .logo{background:#000; color:var(--lm-yellow); font-weight:bold; font-size:17px;
-        padding:16px 22px; border-radius:14px; line-height:1.25; letter-spacing:1px;
-        white-space:nowrap; text-align:center; min-width:96px;}
+  .logo{background:#000; color:var(--lm-yellow); font-weight:bold; font-size:16px;
+        padding:14px 16px; border-radius:14px; line-height:1.25; letter-spacing:1px;
+        white-space:nowrap; text-align:center; flex-shrink:0;}
   .topbar h1{font-size:20px; margin:0; color:#111;}
+  @media (max-width:600px){
+    .topbar{padding:12px; gap:10px;}
+    .logo{font-size:13px; padding:12px 12px; border-radius:12px; letter-spacing:.5px;}
+    .topbar h1{font-size:16px;}
+  }
   .wrap{max-width:960px; margin:0 auto; padding:24px 16px;}
   table{width:100%; border-collapse:collapse; margin-bottom:20px;}
   th,td{padding:9px; border-bottom:1px solid var(--line); font-size:14px; text-align:left;}
@@ -184,7 +189,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 6.6</div>
+  <div class="foot">Зеркальная плитка · версия 6.7</div>
 </div>
 
 <div id="modalOverlay" class="modal-overlay">
