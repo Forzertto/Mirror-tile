@@ -98,12 +98,15 @@
     #modeEditor .panel{width:calc(50% - 8px);}
     #modeEditor .panel:last-child{width:100%;}
   }
+  .versBar{margin-top:6px;}
+  .versBar a{color:var(--lm-yellow); text-decoration:none; margin:0 2px;}
+  .versBar a:hover{text-decoration:underline;}
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <img src="logo.png" class="logo-img" alt="Лемана Про">
+  <img src="icon-192.png" class="logo-img" alt="Лемана Про">
   <div><h1>Зеркальная плитка — калькулятор</h1></div>
 </div>
 
@@ -196,7 +199,7 @@
     <div class="panel">
       <label>Название рисунка</label>
       <div class="saveRow">
-        <input id="saveName" type="text" placeholder="Например, кухня 2">
+        <input id="saveName" type="text">
         <button class="mini" onclick="saveDrawing()">Сохранить</button>
       </div>
       <div id="saveList" class="saveList"></div>
@@ -224,7 +227,13 @@
     </div>
   </div>
 
-  <div class="foot" id="foot">Зеркальная плитка · версия 7.2</div>
+  <div class="foot" id="foot">Зеркальная плитка · версия 7.3</div>
+  <div class="foot versBar">
+    <span>Другие версии:</span>
+    <a href="versions/v7.2.html">7.2</a> ·
+    <a href="versions/v7.1.html">7.1</a> ·
+    <a href="versions/v7.0.html">7.0</a>
+  </div>
 </div>
 
 <div id="modalOverlay" class="modal-overlay">
@@ -1722,7 +1731,7 @@ refreshSaveList();
   } catch(e){}
 
   var f = document.getElementById("foot");
-  if (f) f.innerHTML = "Зеркальная плитка · версия 7.2<br>Обновлено: " + updated;
+  if (f) f.innerHTML = "Зеркальная плитка · версия 7.3<br>Обновлено: " + updated;
 })();
 </script>
 </body>
