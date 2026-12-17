@@ -107,11 +107,27 @@
       </div>
 
       <div class="row">
-        <div><label>Площадь, м²</label><input id="area" type="number" value="1" min="0.1" step="0.1"></div>
+        <div>
+          <label>Площадь, м²</label>
+          <input id="area" type="number" value="2.2" min="0.1" step="0.1">
+        </div>
+        <div>
+          <label>Тип укладки</label>
+          <select id="lay">
+            <option value="straight">Прямая</option>
+            <option value="diagonal">Диагональная (ромб / ёлочка)</option>
+            <option value="alt">Зеркальная с чередованием (квадрат + ромб)</option>
+          </select>
+        </div>
+        <div>
+          <label>Запас, %</label>
+          <input id="reserve" type="number" value="5" min="0" max="50">
+        </div>
       </div>
 
       <button class="btn" onclick="calc()">Рассчитать</button>
       <div class="result" id="res"></div>
+      <div class="note" id="layNote"></div>
     </div>
   </div>
 
@@ -132,7 +148,7 @@
       <button class="btn" onclick="editorCalc()">Посчитать плитки</button>
 
       <div class="note" id="eHint"></div>
-      <div class="note">Левая кнопка мыши — рисовать на пустом месте; зажми плитку того же типа, что и выбранный инструмент, и тяни — фигура переместится (короткий клик по плитке — заменить, кроме треугольников). Правая кнопка — убрать плитку (треугольник, ромб и сота удаляются по попаданию в контур). Треугольник при каждом клике кладётся со следующим направлением по кругу: ↖ → ↗ → ↙ → ↘; красная кнопка «Диагональ» сбрасывает цикл. Треугольник прилипает гипотенузой к граням ромба и катетом к граням квадратов; квадрат прилипает стороной к вершинам ромбов, граням сот и катетам треугольников. При перетаскивании фигура не налезает на другие — останавливается на последнем свободном месте. Соты остаются на своей шестиугольной сетке. Плитки ставятся только целыми, без подрезки и швов.</div>
+      <div class="note">Левая кнопка мыши — рисовать на пустом месте; зажми плитку того же типа, что и выбранный инструмент, и тяни — фигура переместится (короткий клик по плитке — заменить, кроме треугольников). Правая кнопка — убрать плитку (треугольник, ромб и сота удаляются по попаданию в контур). Треугольник при каждом клике кладётся со следующим направлением по кругу: ↖ → ↗ → ↙ → ↘; красная кнопка «Диагональ» сбрасывает цикл. Треугольник прилипает гипотенузой к граням ромба и катетом к граням квадратов; квадрат прилипает стороной к вершинам ромбов, граням сот и катетам треугольников. При перетаскивании фигура не налезает на другие — останавливается на последнем свободном месте. Соты остаются на своей шестиугольной сетке. Плитки ставятся только целыми, без подрезки и швов — обрезки у стен в редакторе не рисуются и в закупку добавляй запас из вкладки «По площади».</div>
     </div>
 
     <div class="panel">
@@ -142,7 +158,7 @@
     </div>
   </div>
 
-  <div class="foot">Зеркальная плитка · версия 5.8.1 · база Лемана ПРО</div>
+  <div class="foot">Зеркальная плитка · версия 5.9 · база Лемана ПРО</div>
 </div>
 
 <script>
@@ -197,6 +213,15 @@ document.getElementById("sel").addEventListener("change", function(){
   document.getElementById("custom").style.display = it.custom ? "block":"none";
 });
 
+// при смене типа укладки — подставляем рекомендуемый запас (можно менять вручную)
+document.getElementById("lay").addEventListener("change", function(){
+  var v = this.value;
+  var r = document.getElementById("reserve");
+  if(v==="straight") r.value = 5;
+  else if(v==="diagonal") r.value = 15;
+  else r.value = 15;
+});
+
 // ================== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ==================
 function setMode(m){
   document.getElementById("modeCalc").style.display   = m==="calc" ? "block" : "none";
@@ -209,6 +234,7 @@ function setMode(m){
 // ================== РАСЧЁТ ПО ПЛОЩАДИ ==================
 function calc(){
   var it=flat[+document.getElementById("sel").value];
+  var lay=document.getElementById("lay").value;
   var name, unit, pack;
   if(it.custom){
     var A=+document.getElementById("cA").value/100;
@@ -223,17 +249,46 @@ function calc(){
   } else { name=it.name; unit=it.unit; pack=it.pack; }
 
   var area=+document.getElementById("area").value;
+  var res=Math.max(0, +document.getElementById("reserve").value||0)/100;
   if(!(area>0)){ alert("Введите площадь"); return; }
-  var need=area;
-  var pcs=Math.ceil(need/unit);
-  var packs=pack>1?Math.ceil(pcs/pack):pcs;
-  var perM2=Math.ceil(1/unit);
-  var perPack=pack>1? (unit*pack).toFixed(2)+" м²" : null;
-  var html="<b>"+name+"</b><br>"+
-    "На 1 м²: <b>"+perM2+" шт</b> — площадь одной штуки "+unit.toFixed(4)+" м²<br>"+
-    (perPack? "Упаковка: "+pack+" шт = "+perPack+"<br>" : "")+
-    "Площадь: "+need.toFixed(2)+" м²<br>"+
-    "Покупать: <b>"+fmt(pcs)+" шт</b>"+(pack>1?" = <b>"+packs+" уп.</b>":"");
+
+  var note=document.getElementById("layNote");
+  var html="";
+
+  if(lay==="alt"){
+    // Чередование квадрат + ромб: плитки двух типов, обычно поровну,
+    // каждая половина — со своим запасом на подрезку.
+    var halfArea=area/2;
+    var pcsA=Math.ceil(halfArea*(1+res)/unit);
+    var pcsB=Math.ceil(halfArea*(1+res)/unit);
+    var packsA=pack>1?Math.ceil(pcsA/pack):pcsA;
+    var packsB=pack>1?Math.ceil(pcsB/pack):pcsB;
+    var perM2=Math.ceil(1/unit);
+    html="<b>"+name+"</b> — чередование «квадрат + ромб»<br>"+
+      "На 1 м²: <b>"+perM2+" шт</b> — площадь одной штуки "+unit.toFixed(4)+" м²<br>"+
+      "Общая база на "+area.toFixed(2)+" м²: "+Math.ceil(area/unit)+" шт, делится пополам на два типа<br>"+
+      "Тип 1 (квадрат): <b>"+fmt(pcsA)+" шт</b>"+(pack>1?" = "+packsA+" уп.":"")+" (запас "+Math.round(res*100)+"%)<br>"+
+      "Тип 2 (ромб из той же плитки под 45°): <b>"+fmt(pcsB)+" шт</b>"+(pack>1?" = "+packsB+" уп.":"")+" (запас "+Math.round(res*100)+"%)<br>"+
+      "Итого покупать: <b>"+fmt(pcsA+pcsB)+" шт</b>";
+    note.textContent="При чередовании квадрат+ромб через один плитки двух типов обычно берут поровну — по половине от общего количества, каждая со своим запасом на подрезку.";
+  } else {
+    var need=area*(1+res);
+    var pcs=Math.ceil(need/unit);
+    var packs=pack>1?Math.ceil(pcs/pack):pcs;
+    var perM2=Math.ceil(1/unit);
+    var perPack=pack>1? (unit*pack).toFixed(2)+" м²" : null;
+    html="<b>"+name+"</b><br>"+
+      "На 1 м²: <b>"+perM2+" шт</b> — площадь одной штуки "+unit.toFixed(4)+" м²<br>"+
+      (perPack? "Упаковка: "+pack+" шт = "+perPack+"<br>" : "")+
+      "Площадь с запасом "+Math.round(res*100)+"%: "+need.toFixed(2)+" м²<br>"+
+      "Покупать: <b>"+fmt(pcs)+" шт</b>"+(pack>1?" = <b>"+packs+" уп.</b>":"");
+    if(lay==="diagonal"){
+      note.textContent="Диагональная укладка: плитка кладётся под 45°, углы у стен подрезаются — треугольные обрезки целыми плитками не считаются. Стандартный запас 5% здесь мало: закладывай 10–15%, для мелкой плитки или сложной геометрии — 15–20%. Пример: 2,2 м², плитка 20×20 (0,04 м²): 2,2 / 0,04 = 55 шт, с запасом 15% ≈ 64 шт. Также для диагонали нужна плитка с ровными краями без фаски по углам — иначе швы по диагонали заметно «гуляют».";
+    } else {
+      note.textContent="Прямая укладка: обычно достаточно запаса 5%. Для мелкой плитки или сложной геометрии комнаты можно поднять до 10%.";
+    }
+  }
+
   var el=document.getElementById("res");
   el.innerHTML=html; el.style.display="block";
 }
@@ -852,7 +907,6 @@ function endDrag(e){
   if(!d.moved){
     var c=eCell(e);
     if(c){
-      // клик по своей фигуре того же размера — пустое действие, не засоряем отмену
       var tool=palById(eTool);
       if(tool && tool.kind==="rect" && d.type==='b' &&
          tool.w===d.orig.w && tool.h===d.orig.h){ eDown=false; return; }
@@ -1219,7 +1273,8 @@ function editorCalc(){
   html+="</table>";
   if(!any) html+="<div class='note'>Рисунок пустой — поставь хотя бы одну плитку.</div>";
   else html+="Плитками закрыто: "+placedArea.toFixed(2)+" м² из "+wallArea.toFixed(2)+" м² стены"+
-    (placedArea<wallArea?" — осталось пустым "+(wallArea-placedArea).toFixed(2)+" м²":"");
+    (placedArea<wallArea?" — осталось пустым "+(wallArea-placedArea).toFixed(2)+" м²":"")+
+    "<div class='note'>Важно: редактор считает только целые плитки по рисунку. Обрезки у стен при диагональной укладке целыми не считаются — добавь запас 10–20% на вкладке «По площади».</div>";
 
   var el=document.getElementById("resE");
   el.innerHTML=html; el.style.display="block";
@@ -1245,7 +1300,6 @@ eCv.addEventListener("pointerdown", function(e){
     e.preventDefault();
     var pt=ePointCM(e);
     var i;
-    // приляпанные квадраты — по попаданию внутрь
     for(i=eRects.length-1;i>=0;i--){
       var q=eRects[i];
       if(q && pt.x>=q.x-0.01 && pt.x<=q.x+q.w+0.01 && pt.y>=q.y-0.01 && pt.y<=q.y+q.h+0.01){
@@ -1255,7 +1309,6 @@ eCv.addEventListener("pointerdown", function(e){
         return;
       }
     }
-    // треугольники — по контуру
     for(i=eTris.length-1;i>=0;i--){
       var t=eTris[i];
       if(t && pointInPoly(pt.x,pt.y,triPoly(t))){
@@ -1265,7 +1318,6 @@ eCv.addEventListener("pointerdown", function(e){
         return;
       }
     }
-    // ромбы — по контуру (надёжнее, чем только карта ячеек)
     for(i=eDias.length-1;i>=0;i--){
       var dd=eDias[i];
       if(dd && pointInPoly(pt.x,pt.y,diaPoly(dd))){
@@ -1275,7 +1327,6 @@ eCv.addEventListener("pointerdown", function(e){
         return;
       }
     }
-    // соты — по контуру
     for(i=eHexes.length-1;i>=0;i--){
       var hh=eHexes[i];
       if(hh && pointInPoly(pt.x,pt.y,hexPoly(hh))){
@@ -1294,8 +1345,7 @@ eCv.addEventListener("pointerdown", function(e){
   var tool=palById(eTool);
   if(!tool){ eDown=false; return; }
 
-  // Перетаскивание: только фигура «своего» типа для активного инструмента.
-  // Иначе клик по фигуре работает как замена/постановка — кнопки больше не «глохнут».
+  // перетаскивание — только фигура «своего» типа для активного инструмента
   var grab=null;
   if(tool.kind==="rect"||tool.kind==="tri"){
     var f=findFigureAt(pt2.x,pt2.y);
