@@ -242,7 +242,7 @@
     </div>
   </div>
 
-  <div class="foot" id="foot">Зеркальная плитка · версия 7.4</div>
+  <div class="foot" id="foot">Зеркальная плитка · версия 7.6</div>
 </div>
 
 <div id="modalOverlay" class="modal-overlay">
@@ -767,7 +767,8 @@ function triFits(cand,ex){
   return true;
 }
 
-// прилипание гипотенузой к граням ромба, катетом к граням квадратов
+// прилипание гипотенузой к граням ромба (в том числе когда гипотенуза
+// длиннее грани — грань целиком ложится на гипотенузу), катетом к граням квадратов
 function tryPlaceTriSnap(p,xcm,ycm){
   var s=p.w*CELL_CM;
   var best=null, bestDist=1e18;
@@ -776,8 +777,11 @@ function tryPlaceTriSnap(p,xcm,ycm){
   eDias.forEach(function(d){
     if(!d) return;
     var r=diaR(d.a), cx=d.cx, cy=d.cy;
-    if(r < s-0.01) return;
-    var tmax=r-s;
+    // грань короче гипотенузы — не отказываемся, а кладём гипотенузу
+    // так, чтобы грань целиком легла на неё (треугольник выходит за углы ромба)
+    var tmin, tmax;
+    if(r >= s-0.01){ tmin=0;   tmax=r-s; }
+    else            { tmin=r-s; tmax=0;   }
     var edges=[
       {dir:1, tp:function(x,y){return ((x-cx)+(y-(cy-r)))/2;},
               cell:function(t){return {x:cx+t,     y:cy-r+t};},
@@ -796,10 +800,9 @@ function tryPlaceTriSnap(p,xcm,ycm){
       var dist=segDist(xcm,ycm,ed.seg[0],ed.seg[1],ed.seg[2],ed.seg[3]);
       if(dist>s*1.6) return;
       var tproj=ed.tp(xcm,ycm);
-      var want=Math.max(0,Math.min(tmax, tproj-s/2));
-      var cands=[want];
-      for(k=0;k*s<=tmax+0.001 && k<=40;k++){ cands.push(k*s); cands.push(tmax-k*s); }
-      var seen={}, sorted=cands.map(function(t){ return Math.max(0,Math.min(tmax,t)); })
+      var want=Math.max(tmin,Math.min(tmax, tproj-s/2));
+      var cands=[want, tmin, tmax, (tmin+tmax)/2];
+      var seen={}, sorted=cands.map(function(t){ return Math.max(tmin,Math.min(tmax,t)); })
         .filter(function(t){ var key=t.toFixed(3); if(seen[key]) return false; seen[key]=true; return true; })
         .sort(function(a,b){ return Math.abs(a-want)-Math.abs(b-want); });
       for(ci=0;ci<sorted.length;ci++){
@@ -1338,20 +1341,20 @@ function drawEditor(){
   ctx.font="9px Arial"; ctx.textBaseline="middle";
 
   ctx.textAlign="center";
-  for(i=0;i<=W;i+=5){
+  for(i=0;i<=W;i++){
     var gx=fx(i);
-    var big=(i%10===0);
+    var big=(i%10===0), mid=(i%5===0 && !big);
     ctx.beginPath();
-    ctx.moveTo(gx+.5, OY-(big?10:5));
+    ctx.moveTo(gx+.5, OY-(big?10:(mid?7:4)));
     ctx.lineTo(gx+.5, OY);
     ctx.stroke();
     if(big && i>0) ctx.fillText(String(i), gx, OY-16);
   }
-  for(j=0;j<=H;j+=5){
+  for(j=0;j<=H;j++){
     var gy=fy(j);
-    var big2=(j%10===0);
+    var big2=(j%10===0), mid2=(j%5===0 && !big2);
     ctx.beginPath();
-    ctx.moveTo(OX-(big2?10:5), gy+.5);
+    ctx.moveTo(OX-(big2?10:(mid2?7:4)), gy+.5);
     ctx.lineTo(OX, gy+.5);
     ctx.stroke();
     if(big2 && j>0){ ctx.textAlign="right"; ctx.fillText(String(j), OX-4, gy); ctx.textAlign="center"; }
@@ -1740,7 +1743,7 @@ refreshSaveList();
   } catch(e){}
 
   var f = document.getElementById("foot");
-  if (f) f.innerHTML = "Зеркальная плитка · версия 7.4<br>Обновлено: " + updated;
+  if (f) f.innerHTML = "Зеркальная плитка · версия 7.6<br>Обновлено: " + updated;
 })();
 </script>
 </body>
